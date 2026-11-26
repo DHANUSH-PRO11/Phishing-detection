@@ -209,7 +209,7 @@ pip install -r requirements.txt
 python scripts/prepare_dataset.py
 python -m app.ml.train
 
-# Run Backend Pytest Test Suite (77 tests):
+# Run Backend Pytest Test Suite (94 tests):
 python -m pytest tests/ -v
 
 # Start FastAPI Server:
@@ -230,7 +230,7 @@ cd frontend
 # Install Node dependencies
 npm install
 
-# Run Frontend Vitest Unit Tests (8 tests):
+# Run Frontend Vitest Unit Tests (9 tests):
 npm test
 
 # Build Production Bundle (verifies syntax & bundling):
@@ -264,14 +264,17 @@ docker compose up --build
 
 | Test Layer | Test Suite | Framework | Total Tests | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Backend ML & Features** | `backend/tests/test_features.py` | Pytest | 18 | PASS |
-| **Backend Dataset Splits** | `backend/tests/test_dataset.py` | Pytest | 9 | PASS |
-| **Backend Model & Loader** | `backend/tests/test_model.py` | Pytest | 10 | PASS |
-| **Backend Scanner Service** | `backend/tests/test_scanner.py` | Pytest | 17 | PASS |
-| **Backend REST API Routes** | `backend/tests/test_api.py` | Pytest & TestClient | 23 | PASS |
+| **Backend Lexical Features** | `backend/tests/test_features.py` | Pytest | 25 | PASS |
+| **Backend Feature Extractor** | `backend/tests/test_feature_extractor.py` | Pytest | 9 | PASS |
+| **Backend Dataset Splits & Audit** | `backend/tests/test_dataset_pipeline.py` | Pytest | 4 | PASS |
+| **Backend Model & Loader** | `backend/tests/test_model.py` | Pytest | 13 | PASS |
+| **Backend Scanner Service** | `backend/tests/test_scanner.py` | Pytest | 12 | PASS |
+| **Backend REST API Routes** | `backend/tests/test_api_routes.py` | Pytest & TestClient | 14 | PASS |
+| **Backend Hardening & Security** | `backend/tests/test_security_and_hardening.py` | Pytest & TestClient | 17 | PASS |
 | **Frontend URL Scanner** | `frontend/src/test/scanner.test.jsx` | Vitest & React Testing Library | 5 | PASS |
 | **Frontend Scan History** | `frontend/src/test/history.test.jsx` | Vitest & React Testing Library | 3 | PASS |
-| **TOTAL** | | | **85 Tests** | **100% PASS** |
+| **Frontend End-to-End Flow** | `frontend/src/test/e2e.test.jsx` | Vitest & React Testing Library | 1 | PASS |
+| **TOTAL** | | | **103 Tests** | **100% PASS** |
 
 ---
 
