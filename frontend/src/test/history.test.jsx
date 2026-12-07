@@ -74,7 +74,6 @@ describe('ScanHistory Component', () => {
     render(<ScanHistory onSelectScan={vi.fn()} onNavigateToScanner={vi.fn()} />);
     await screen.findByText('malicious-login.com');
 
-    // Select status filter by accessible label
     const statusSelect = screen.getByLabelText(/Filter by Status/i);
     fireEvent.change(statusSelect, { target: { value: 'Potentially Phishing' } });
 
@@ -95,7 +94,6 @@ describe('ScanHistory Component', () => {
     const deleteButtons = screen.getAllByTitle(/Delete this scan record/i);
     fireEvent.click(deleteButtons[0]);
 
-    // Modal appears
     expect(screen.getByText(/Confirm Record Deletion/i)).toBeInTheDocument();
 
     const confirmBtn = screen.getByRole('button', { name: /Delete Permanently/i });

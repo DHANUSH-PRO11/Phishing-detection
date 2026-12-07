@@ -23,7 +23,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
   const [validationError, setValidationError] = useState('');
   const [result, setResult] = useState(null);
 
-  // Curated defensible examples for testing
   const sampleUrls = [
     {
       label: 'Legitimate Domain (HTTPS)',
@@ -65,7 +64,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
         return `Unsupported URI scheme "${candidate}". Only HTTP and HTTPS web URLs can be evaluated.`;
       }
     }
-    // Check for empty destination host
     const stripped = trimmed.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '').split(/[/?#]/)[0].trim();
     if (!stripped) {
       return 'URL must include a valid destination hostname or domain.';
@@ -108,7 +106,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Page Header */}
       <div className="text-center max-w-2xl mx-auto pt-2 pb-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/40 border border-red-800/40 text-red-400 text-xs font-mono mb-3">
           <Sparkles className="w-3.5 h-3.5" />
@@ -123,7 +120,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
         </p>
       </div>
 
-      {/* Input Scanner Form */}
       <div className="cyber-card p-6 sm:p-8 rounded-3xl border border-white/10 shadow-2xl relative">
         <form onSubmit={handleScan} className="space-y-4">
           <label htmlFor="url-input" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
@@ -165,7 +161,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
             </div>
           </div>
 
-          {/* Validation Error Message */}
           {validationError && (
             <p className="text-xs text-red-400 font-medium flex items-center gap-1.5 mt-1.5">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
@@ -173,7 +168,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
             </p>
           )}
 
-          {/* Preset Samples */}
           <div className="pt-2">
             <span className="text-[11px] uppercase font-mono tracking-wider text-slate-500 block mb-2">
               Quick Test Samples:
@@ -202,7 +196,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
           </div>
         </form>
 
-        {/* Loading Indicator */}
         {loading && (
           <div className="mt-8 pt-6 border-t border-white/10 flex flex-col items-center justify-center py-6 text-center animate-pulse">
             <RefreshCw className="w-8 h-8 text-red-500 animate-spin mb-3" />
@@ -213,7 +206,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
           </div>
         )}
 
-        {/* Backend Error Banner */}
         {error && (
           <div className="mt-6">
             <AlertBanner
@@ -225,12 +217,9 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
         )}
       </div>
 
-      {/* Result Overview (Shown upon scan completion) */}
       {result && !loading && (
         <div className="space-y-6 pt-2 animate-fadeIn">
-          {/* Main Status & Risk Banner */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Risk Gauge */}
             <div className="md:col-span-1">
               <RiskGauge
                 score={result.risk.final_risk_score}
@@ -240,7 +229,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
               />
             </div>
 
-            {/* Assessment Verdict & Highlights */}
             <div className="md:col-span-2 cyber-card p-6 rounded-2xl border border-white/10 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-3 mb-3">
@@ -277,7 +265,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
                   </div>
                 </div>
 
-                {/* Primary explanations count */}
                 <div className="space-y-2 mt-4 text-xs">
                   {result.explanations?.slice(0, 2).map((exp, idx) => (
                     <div
@@ -304,7 +291,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
                 </div>
               </div>
 
-              {/* Action Button to Full Details */}
               <div className="pt-5 mt-4 border-t border-white/5 flex items-center justify-between">
                 <span className="text-xs text-slate-400">
                   {result.feature_details?.length || 29} feature dimensions analyzed
@@ -320,7 +306,6 @@ export default function UrlScanner({ onScanComplete, onViewDetails }) {
             </div>
           </div>
 
-          {/* Mandatory Disclaimers */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AlertBanner
               type="https"

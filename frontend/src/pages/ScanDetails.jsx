@@ -31,7 +31,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
       return;
     }
 
-    // It's a string scan_id
     const fetchScanDetails = async () => {
       setLoading(true);
       setError(null);
@@ -76,7 +75,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
     );
   }
 
-  // Normalize fields between /api/scan and /api/history/{id}
   const riskScore = scan.risk?.final_risk_score ?? scan.risk_score ?? 0;
   const probability = scan.risk?.model_probability ?? scan.model_probability ?? 0;
   const riskCategory = scan.risk?.risk_category ?? scan.risk_category ?? 'Unknown';
@@ -84,7 +82,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
   const explanations = scan.explanations || [];
   const components = scan.components || {};
 
-  // Build feature_details list if not already present
   const featureDetails = scan.feature_details || (
     scan.features
       ? Object.entries(scan.features).map(([name, val]) => ({
@@ -100,7 +97,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
 
   return (
     <div className="space-y-6">
-      {/* Top Nav Back & Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-white/5">
         <div className="flex items-center gap-3">
           <button
@@ -131,7 +127,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
         )}
       </div>
 
-      {/* URL Banner */}
       <div className="p-4 sm:p-5 rounded-2xl cyber-card border border-white/10">
         <span className="text-[11px] uppercase font-mono tracking-wider text-slate-400 block mb-1">
           Analyzed URL Target
@@ -141,7 +136,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
         </div>
       </div>
 
-      {/* Risk Gauge & Verdict Card */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-1">
           <RiskGauge
@@ -186,7 +180,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
               </div>
             </div>
 
-            {/* Formula Documentation */}
             {scan.risk?.formula_documentation && (
               <div className="p-3.5 rounded-xl bg-slate-900/80 border border-white/5 text-xs text-slate-300">
                 <span className="font-mono text-[11px] text-red-400 uppercase font-semibold block mb-1">
@@ -206,7 +199,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
         </div>
       </div>
 
-      {/* URL Structural Decomposition */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10">
         <h3 className="text-sm font-semibold text-white mb-1">URL Structural Decomposition</h3>
         <p className="text-xs text-slate-400 mb-4">
@@ -253,7 +245,6 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
         </div>
       </div>
 
-      {/* Security Findings & Explanations */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-white">Explainable Security Findings</h3>
@@ -313,10 +304,8 @@ export default function ScanDetails({ scanIdOrData, onBack }) {
         )}
       </div>
 
-      {/* Feature Breakdown Table */}
       <FeatureTable featureDetails={featureDetails} />
 
-      {/* Disclaimers */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <AlertBanner
           type="https"

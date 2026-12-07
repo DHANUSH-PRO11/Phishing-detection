@@ -1,10 +1,3 @@
-"""
-FastAPI Application Entrypoint.
-
-Configures middleware, CORS security, lifecycle event handlers,
-global sanitized exception handling, and API routing.
-"""
-
 from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
@@ -30,19 +23,15 @@ logger = logging.getLogger("phishing_detection_app")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Application startup and shutdown lifecycle management."""
-    # 1. Initialize logging
     setup_logging()
     logger.info("Initializing %s in [%s] environment...", settings.APP_NAME, settings.APP_ENV)
 
-    # 2. Initialize database schema
     try:
         init_db()
         logger.info("Database initialized successfully.")
     except Exception as exc:
         logger.error("Database initialization failed: %s", exc)
 
-    # 3. Pre-load ML model into memory
     try:
         load_model()
         logger.info("ML model pipeline pre-loaded and validated.")
@@ -57,11 +46,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 def create_application() -> FastAPI:
-    """Factory function for FastAPI application instance."""
-    # Ensure database schema is created
     init_db()
 
-    # Disable interactive documentation in production to prevent endpoint reconnaissance
     is_production = settings.APP_ENV.lower() == "production" and not settings.DEBUG
     docs_url = None if is_production else "/docs"
     redoc_url = None if is_production else "/redoc"
@@ -84,7 +70,6 @@ def create_application() -> FastAPI:
     from starlette.middleware.base import BaseHTTPMiddleware
     from backend.app.core.rate_limiter import RateLimitMiddleware
 
-    # Request body size limiting middleware (defense against DoS / resource exhaustion)
     class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
         def __init__(self, app_inst, max_bytes: int = 1_048_576):
             super().__init__(app_inst)
@@ -108,7 +93,6 @@ def create_application() -> FastAPI:
 
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=1_048_576)
 
-    # CORS configuration with explicitly approved origins
     cors_origins = [o for o in settings.ALLOWED_ORIGINS if o != "*"] if "*" in settings.ALLOWED_ORIGINS else settings.ALLOWED_ORIGINS
     app.add_middleware(
         CORSMiddleware,
@@ -119,14 +103,12 @@ def create_application() -> FastAPI:
         expose_headers=["Content-Disposition"],
     )
 
-    # In-memory sliding window rate limiter and security headers
     app.add_middleware(
         RateLimitMiddleware,
         max_requests=settings.RATE_LIMIT_PER_MINUTE,
         window_seconds=60,
     )
 
-    # Global Sanitized Exception Handlers (Preventing stack trace and path leaks)
     @app.exception_handler(ValueError)
     async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
         return JSONResponse(
@@ -144,7 +126,6 @@ def create_application() -> FastAPI:
     @app.exception_handler(Exception)
     async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled server exception at %s %s", request.method, request.url.path)
-        # Never leak internal traces or file paths to client
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -153,7 +134,6 @@ def create_application() -> FastAPI:
             },
         )
 
-    # Register API routers under /api
     prefix = settings.API_PREFIX
     app.include_router(health.router, prefix=prefix)
     app.include_router(scan.router, prefix=prefix)

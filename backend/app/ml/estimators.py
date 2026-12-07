@@ -1,14 +1,3 @@
-"""
-Custom Scikit-Learn-Compatible Estimators for Phishing URL Detection.
-
-Provides pure-Python/NumPy/SciPy implementations of:
-- LogisticRegressionBaseline (L2 regularized with L-BFGS-B optimization)
-- RandomForestBaseline (Breiman's Random Forest with bootstrapping and random subspace)
-
-These ensure guaranteed cross-platform reproducibility and resilience against
-operating system Application Control / WDAC DLL block policies.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 import numpy as np
@@ -19,10 +8,6 @@ RANDOM_SEED = 42
 
 
 class LogisticRegressionBaseline(BaseEstimator, ClassifierMixin):
-    """
-    Scikit-Learn-compatible L2-regularized Logistic Regression baseline.
-    Uses exact negative log-likelihood minimization via SciPy's L-BFGS-B.
-    """
     def __init__(self, C: float = 1.0, max_iter: int = 1000, random_state: int = RANDOM_SEED) -> None:
         self.C = C
         self.max_iter = max_iter
@@ -41,7 +26,6 @@ class LogisticRegressionBaseline(BaseEstimator, ClassifierMixin):
             z = np.clip(X_mat @ weights + bias, -35.0, 35.0)
             p = 1.0 / (1.0 + np.exp(-z))
             p = np.clip(p, 1e-15, 1.0 - 1e-15)
-            # Binary cross entropy + L2 penalty
             loss = -np.mean(y_vec * np.log(p) + (1.0 - y_vec) * np.log(1.0 - p)) + 0.5 * l2_reg * np.sum(weights ** 2) / n_samples
             error = (p - y_vec) / n_samples
             grad_b = float(np.sum(error))
@@ -68,7 +52,6 @@ class LogisticRegressionBaseline(BaseEstimator, ClassifierMixin):
 
 
 class _SimpleDecisionTree:
-    """Lightweight single decision tree node for random forest ensemble."""
     def __init__(self, max_depth: int = 6, min_samples_split: int = 2, max_features: int | None = None, rng: Any = None) -> None:
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
@@ -129,10 +112,6 @@ class _SimpleDecisionTree:
 
 
 class RandomForestBaseline(BaseEstimator, ClassifierMixin):
-    """
-    Scikit-Learn-compatible Random Forest classifier with bootstrapping
-    and random subspace feature selection (Breiman's Random Forest).
-    """
     def __init__(self, n_estimators: int = 50, max_depth: int = 6, min_samples_split: int = 2, random_state: int = RANDOM_SEED) -> None:
         self.n_estimators = n_estimators
         self.max_depth = max_depth

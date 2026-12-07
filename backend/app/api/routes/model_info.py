@@ -1,7 +1,3 @@
-"""
-Model Information and Evaluation Metadata Endpoint.
-"""
-
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -25,10 +21,6 @@ router = APIRouter(tags=["Model Info"])
     include_in_schema=False
 )
 def get_model_information() -> ModelInfoResponse:
-    """
-    Exposes authentic model provenance, training metadata, selected threshold,
-    unbiased test evaluation metrics, and feature schemas.
-    """
     artifacts_dir = Path(settings.MODEL_DIR)
     metadata_path = artifacts_dir / "model_metadata.json"
     schema_path = artifacts_dir / "feature_schema.json"

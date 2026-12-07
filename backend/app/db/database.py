@@ -1,11 +1,3 @@
-"""
-Database Engine and Session Management.
-
-Provides thread-safe SQLAlchemy engine and session management.
-Defaults to SQLite for local zero-config development, but supports
-PostgreSQL via the DATABASE_URL environment variable.
-"""
-
 from __future__ import annotations
 from pathlib import Path
 from typing import Any, Generator
@@ -13,9 +5,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from backend.app.core.config import settings
 
-# Ensure SQLite directory exists if local file path
 if settings.DATABASE_URL.startswith("sqlite"):
-    # Extract path from sqlite:///./path/to/db.db
     db_path_str = settings.DATABASE_URL.replace("sqlite:///", "")
     db_path = Path(db_path_str).resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,7 +26,6 @@ if settings.DATABASE_URL.startswith("sqlite"):
         engine_kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
         engine_kwargs["pool_timeout"] = settings.DB_POOL_TIMEOUT
 else:
-    # PostgreSQL / MySQL
     engine_kwargs["pool_size"] = settings.DB_POOL_SIZE
     engine_kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
     engine_kwargs["pool_timeout"] = settings.DB_POOL_TIMEOUT
@@ -47,7 +36,6 @@ engine = create_engine(
     **engine_kwargs
 )
 
-# Enable foreign keys for SQLite
 if settings.DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def set_sqlite_pragma(dbapi_connection: Any, connection_record: Any) -> None:
@@ -60,7 +48,6 @@ Base = declarative_base()
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency yielding a clean database session per request."""
     db = SessionLocal()
     try:
         yield db
@@ -69,6 +56,5 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """Creates all database tables defined in Base metadata."""
-    from backend.app.db import models  # noqa: F401 - ensure models are registered
+    from backend.app.db import models
     Base.metadata.create_all(bind=engine)

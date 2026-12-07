@@ -1,15 +1,3 @@
-"""
-Unit and Integration Tests for Module 1: URL Feature Extraction & Data Pipeline.
-
-Tests:
-1. URL Normalization and Sanitization
-2. Safe Handling of Malformed and Extreme Inputs
-3. Feature Types, Bounds, and Schema Completeness
-4. Lexical and Structural Threat Indicator Detection
-5. Dataset Pipeline Label Validation, Deduplication, and Auditing
-6. Deterministic Stratified Splitting and Zero Sample Leakage
-"""
-
 import math
 import pytest
 import pandas as pd
@@ -27,10 +15,6 @@ from backend.app.ml.features import (
 )
 from backend.app.ml.dataset import DatasetPipeline
 
-
-# =====================================================================
-# 1. URL Normalization and Sanitization Tests
-# =====================================================================
 
 def test_normalize_url_standard():
     assert normalize_url_string("https://google.com") == "https://google.com"
@@ -57,10 +41,6 @@ def test_normalize_url_empty_and_none():
 def test_normalize_url_non_string():
     assert normalize_url_string(12345) == "http://12345"
 
-
-# =====================================================================
-# 2. Malformed and Extreme Inputs Tests
-# =====================================================================
 
 def test_extract_features_none_and_empty():
     extractor = FeatureExtractor()
@@ -101,10 +81,6 @@ def test_extract_features_extreme_length():
     assert features["query_length"] >= 5000
 
 
-# =====================================================================
-# 3. Feature Types, Bounds, and Schema Completeness
-# =====================================================================
-
 def test_feature_names_match_metadata():
     assert set(FEATURE_NAMES) == set(FEATURE_METADATA.keys())
     assert len(FEATURE_NAMES) == 29
@@ -125,7 +101,6 @@ def test_feature_types_and_bounds():
             assert isinstance(val, float), f"{name} is not a float"
             assert not math.isnan(val), f"{name} is NaN"
 
-        # Check bounds
         assert 0.0 <= features["digit_ratio"] <= 1.0
         assert features["char_entropy"] >= 0.0
         assert features["has_ip_host"] in (0.0, 1.0)
@@ -135,10 +110,6 @@ def test_feature_types_and_bounds():
         assert features["has_abused_tld"] in (0.0, 1.0)
         assert features["has_punycode"] in (0.0, 1.0)
 
-
-# =====================================================================
-# 4. Lexical and Structural Threat Indicators
-# =====================================================================
 
 def test_ip_host_detection():
     assert is_ip_host("192.168.1.1") is True
@@ -192,7 +163,6 @@ def test_double_slash_path_detection():
 def test_char_entropy_calculation():
     assert calculate_entropy("") == 0.0
     assert calculate_entropy("aaaaa") == 0.0
-    # Random alphanumeric string should have higher entropy than repetitive string
     low_ent = calculate_entropy("http://example.com/aaaaaaaaaa")
     high_ent = calculate_entropy("http://example.com/8f9a2b7c4d1e9f0a2b4c")
     assert high_ent > low_ent
@@ -207,10 +177,6 @@ def test_inspect_url_produces_flags():
     rules = [f["rule"] for f in inspection["flags"]]
     assert "IP_HOST_DETECTED" in rules
 
-
-# =====================================================================
-# 5. Dataset Pipeline, Deduplication, and Label Validation
-# =====================================================================
 
 def test_pipeline_seed_creation(tmp_path: Path):
     raw_path = tmp_path / "raw_urls.csv"
@@ -229,7 +195,7 @@ def test_pipeline_label_validation(tmp_path: Path):
     bad_csv = tmp_path / "bad.csv"
     df = pd.DataFrame([
         {"url": "https://legit.com", "label": 0},
-        {"url": "http://phish.com", "label": 3},  # Invalid label
+        {"url": "http://phish.com", "label": 3},
     ])
     df.to_csv(bad_csv, index=False)
 
@@ -242,7 +208,7 @@ def test_pipeline_deduplication(tmp_path: Path):
     dup_csv = tmp_path / "duplicates.csv"
     df = pd.DataFrame([
         {"url": "https://example.com/page", "label": 0},
-        {"url": "https://example.com/page", "label": 0},  # Duplicate
+        {"url": "https://example.com/page", "label": 0},
         {"url": "http://phish-site.com/login", "label": 1},
     ])
     df.to_csv(dup_csv, index=False)
@@ -257,7 +223,7 @@ def test_pipeline_conflicted_labels_dropped(tmp_path: Path):
     conflict_csv = tmp_path / "conflict.csv"
     df = pd.DataFrame([
         {"url": "https://ambiguous.com", "label": 0},
-        {"url": "https://ambiguous.com", "label": 1},  # Conflicting label
+        {"url": "https://ambiguous.com", "label": 1},
         {"url": "https://clear.com", "label": 0},
     ])
     df.to_csv(conflict_csv, index=False)
@@ -269,10 +235,6 @@ def test_pipeline_conflicted_labels_dropped(tmp_path: Path):
     assert audit["conflicted_labels_dropped"] == 1
 
 
-# =====================================================================
-# 6. Stratified Partitioning and Zero-Leakage Guarantee
-# =====================================================================
-
 def test_pipeline_split_and_zero_leakage():
     pipeline = DatasetPipeline()
     clean_df, _ = pipeline.load_and_validate()
@@ -282,10 +244,8 @@ def test_pipeline_split_and_zero_leakage():
         featured_df, train_ratio=0.7, val_ratio=0.15, test_ratio=0.15, random_seed=42
     )
 
-    # 1. Row count completeness
     assert len(train_df) + len(val_df) + len(test_df) == len(featured_df)
 
-    # 2. Cryptographic zero URL overlap verification
     train_urls = set(train_df["normalized_url"])
     val_urls = set(val_df["normalized_url"])
     test_urls = set(test_df["normalized_url"])
@@ -294,7 +254,6 @@ def test_pipeline_split_and_zero_leakage():
     assert len(train_urls.intersection(test_urls)) == 0, "Train and Test share URLs!"
     assert len(val_urls.intersection(test_urls)) == 0, "Val and Test share URLs!"
 
-    # 3. Class stratification in all splits
     assert set(train_df["label"].unique()) == {0, 1}
     assert set(val_df["label"].unique()) == {0, 1}
     assert set(test_df["label"].unique()) == {0, 1}

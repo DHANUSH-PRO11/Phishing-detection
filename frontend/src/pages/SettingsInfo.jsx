@@ -52,7 +52,6 @@ export default function SettingsInfo() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Title */}
       <div className="pb-2 border-b border-white/5">
         <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
           <Settings className="w-6 h-6 text-red-500" />
@@ -63,7 +62,6 @@ export default function SettingsInfo() {
         </p>
       </div>
 
-      {/* Backend API Configuration & Health Ping */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -124,10 +122,9 @@ export default function SettingsInfo() {
         )}
       </div>
 
-      {/* Defensive Threat Model Philosophy */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 space-y-4">
         <h3 className="text-sm font-semibold text-white">Defensive Architecture & Safety Philosophy</h3>
-        
+
         <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
           <p>
             <strong className="text-white">Strict 100% Offline Static URL Analysis:</strong> Unlike conventional web scanners that initiate HTTP requests or render pages in a headless browser, this defensive platform analyzes URL strings purely through lexical and structural feature extraction.
@@ -155,7 +152,6 @@ export default function SettingsInfo() {
         </div>
       </div>
 
-      {/* Dataset Provenance & Standards */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 space-y-3">
         <h3 className="text-sm font-semibold text-white">Dataset Provenance & Rigor</h3>
         <p className="text-xs text-slate-400 leading-relaxed">
@@ -186,7 +182,6 @@ export default function SettingsInfo() {
         </div>
       </div>
 
-      {/* Environment & Installation Info */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 space-y-3">
         <h3 className="text-sm font-semibold text-white">Local Run Commands</h3>
         <div className="space-y-2 text-xs font-mono">
@@ -205,7 +200,6 @@ export default function SettingsInfo() {
         </div>
       </div>
 
-      {/* Safety Notice */}
       <AlertBanner
         type="safety"
         title="Operational Security Disclaimer"

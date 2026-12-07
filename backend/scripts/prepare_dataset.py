@@ -1,21 +1,8 @@
-#!/usr/bin/env python3
-"""
-CLI Script: Dataset Preparation, Validation, and Feature Inspection.
-
-Executes Module 1 of the Phishing URL Detection Pipeline:
-- Loads and audits raw URL records
-- Normalizes URLs and eliminates duplicate records
-- Extracts lexical and structural features offline
-- Partitions into stratified, zero-leakage Train/Val/Test splits
-- Generates data quality report and feature dictionary
-"""
-
 import sys
 import json
 import argparse
 from pathlib import Path
 
-# Add project root to path
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))

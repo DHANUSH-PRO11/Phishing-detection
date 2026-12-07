@@ -71,7 +71,6 @@ export default function ModelInfo() {
 
   return (
     <div className="space-y-6">
-      {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/5">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
@@ -91,7 +90,6 @@ export default function ModelInfo() {
         </button>
       </div>
 
-      {/* Model Identity Card */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div>
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">
@@ -142,7 +140,6 @@ export default function ModelInfo() {
         </div>
       </div>
 
-      {/* Key Test Set Evaluation Metrics */}
       <div>
         <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-3">
           Independent Test Set Evaluation Metrics
@@ -181,9 +178,7 @@ export default function ModelInfo() {
         </div>
       </div>
 
-      {/* Confusion Matrix and Threshold Rationale */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Confusion Matrix */}
         <div className="cyber-card p-6 rounded-2xl border border-white/10 flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-semibold text-white mb-1">Empirical Confusion Matrix</h3>
@@ -240,7 +235,6 @@ export default function ModelInfo() {
           </div>
         </div>
 
-        {/* Threshold Rationale & Decision Trade-offs */}
         <div className="cyber-card p-6 rounded-2xl border border-white/10 flex flex-col justify-between">
           <div>
             <h3 className="text-sm font-semibold text-white mb-1">Decision Threshold Rationale</h3>
@@ -260,7 +254,6 @@ export default function ModelInfo() {
             </div>
           </div>
 
-          {/* Environment Specs */}
           <div className="pt-4 mt-4 border-t border-white/5">
             <span className="text-[10px] uppercase font-mono tracking-wider text-slate-500 block mb-2">
               Model Artifact Environment
@@ -279,7 +272,6 @@ export default function ModelInfo() {
         </div>
       </div>
 
-      {/* Feature Schema List */}
       <div className="cyber-card p-6 rounded-2xl border border-white/10">
         <h3 className="text-sm font-semibold text-white mb-1">
           Registered Feature Schema ({modelInfo.feature_count} Input Dimensions)
@@ -311,7 +303,6 @@ export default function ModelInfo() {
         </div>
       </div>
 
-      {/* Limitations Caveat */}
       <AlertBanner
         type="safety"
         title="ML Threat Model Boundaries & Limitations"

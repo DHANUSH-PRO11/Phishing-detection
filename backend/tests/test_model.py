@@ -1,16 +1,3 @@
-"""
-Unit and Integration Tests for Module 2: ML Model Training, Evaluation, and Loader.
-
-Tests:
-1. Candidate Pipelines and Estimator Interface
-2. Preprocessing Consistency (Fit on train only)
-3. Evaluation Metrics and Confusion Matrix Computation
-4. Validation-Based Threshold Selection
-5. Model Artifact Serialization and Deserialization
-6. Model Loader Schema Validation and Informative Error Handling
-7. Deterministic Inference and Inconclusive Threshold Margin
-"""
-
 import json
 import pytest
 import numpy as np
@@ -33,10 +20,6 @@ from backend.app.ml.model_loader import (
 )
 
 
-# =====================================================================
-# 1. Candidate Pipelines and Estimator Tests
-# =====================================================================
-
 def test_build_candidate_pipelines():
     pipelines = build_candidate_pipelines()
     assert "LogisticRegression_Baseline" in pipelines
@@ -55,7 +38,6 @@ def test_logistic_regression_baseline_fit_and_predict():
 
     proba = clf.predict_proba(X)
     assert proba.shape == (4, 2)
-    # Probabilities must sum to 1.0 per sample
     np.testing.assert_allclose(proba.sum(axis=1), np.ones(4), atol=1e-5)
     preds = clf.predict(X)
     assert preds.tolist() == [1, 1, 0, 0]
@@ -71,10 +53,6 @@ def test_random_forest_baseline_fit_and_predict():
     assert proba.shape == (20, 2)
     np.testing.assert_allclose(proba.sum(axis=1), np.ones(20), atol=1e-5)
 
-
-# =====================================================================
-# 2. Evaluation Metrics Tests
-# =====================================================================
 
 def test_compute_metrics_perfect_predictions():
     y_true = np.array([0, 0, 1, 1])
@@ -96,7 +74,6 @@ def test_compute_metrics_perfect_predictions():
 
 def test_compute_metrics_with_false_positives_and_negatives():
     y_true = np.array([0, 0, 1, 1])
-    # Predicted 1 for first negative (FP), predicted 0 for first positive (FN)
     y_proba = np.array([0.7, 0.2, 0.3, 0.9])
     metrics = compute_metrics(y_true, y_proba, threshold=0.50)
 
@@ -118,10 +95,6 @@ def test_find_optimal_threshold_selects_balanced_point():
     assert res["validation_metrics_at_threshold"]["false_positive_rate"] == 0.0
 
 
-# =====================================================================
-# 3. Model Loader and Schema Validation Tests
-# =====================================================================
-
 def test_load_model_success():
     artifacts = load_model()
     assert isinstance(artifacts, ModelArtifacts)
@@ -137,7 +110,6 @@ def test_load_model_missing_directory_raises_informative_error(tmp_path: Path):
 
 
 def test_load_model_schema_mismatch_raises_error(tmp_path: Path):
-    # Copy valid model but corrupt feature_schema.json
     artifacts_dir = DEFAULT_ARTIFACTS_DIR
     test_artifacts = tmp_path / "corrupted_schema"
     test_artifacts.mkdir(parents=True)
@@ -146,7 +118,6 @@ def test_load_model_schema_mismatch_raises_error(tmp_path: Path):
     shutil.copy(artifacts_dir / "model.joblib", test_artifacts / "model.joblib")
     shutil.copy(artifacts_dir / "model_metadata.json", test_artifacts / "model_metadata.json")
 
-    # Write mismatched schema
     bad_schema = {"feature_names": ["only_one_feature"]}
     with open(test_artifacts / "feature_schema.json", "w") as f:
         json.dump(bad_schema, f)
@@ -154,10 +125,6 @@ def test_load_model_schema_mismatch_raises_error(tmp_path: Path):
     with pytest.raises(SchemaValidationError, match="Feature schema mismatch"):
         load_model(artifacts_dir=test_artifacts, force_reload=True)
 
-
-# =====================================================================
-# 4. End-to-End Inference & Deterministic Invariance
-# =====================================================================
 
 def test_predict_url_deterministic():
     url = "https://github.com/torvalds/linux"
@@ -187,10 +154,7 @@ def test_predict_features_missing_key_raises_error():
 
 
 def test_predict_url_inconclusive_flag():
-    # If probability is within margin (0.50 +/- 0.04), classification evaluates to Inconclusive
     artifacts = load_model()
-    # Mocking features dict with probability right at threshold
-    # Verify field presence in output
     res = predict_url("https://example.com")
     assert "is_inconclusive" in res
     assert "base_prediction" in res

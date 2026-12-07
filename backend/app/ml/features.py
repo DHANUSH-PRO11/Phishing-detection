@@ -1,11 +1,3 @@
-"""
-URL Feature Extraction Engine.
-
-Defensive lexical and structural feature extraction for phishing URL detection.
-Extracts features locally using urllib.parse and tldextract without executing
-outbound DNS queries, HTTP connections, or downloading remote assets.
-"""
-
 from __future__ import annotations
 import math
 import re
@@ -14,20 +6,17 @@ import urllib.parse
 from typing import Any, Dict, List, Optional, Tuple
 import tldextract
 
-# Well-known URL shorteners frequently abused to obscure target URLs
 KNOWN_SHORTENERS = frozenset({
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "buff.ly", "ow.ly",
     "rb.gy", "cutt.ly", "shorturl.at", "tiny.cc", "rebrand.ly", "shorte.st",
     "v.gd", "tr.im", "prettylinkpro.com", "clickmeter.com", "adf.ly"
 })
 
-# High-abuse TLDs often correlated with free registration and disposable phishing campaigns
 HIGH_ABUSE_TLDS = frozenset({
     "tk", "ml", "ga", "cf", "gq", "buzz", "top", "xyz", "work", "fit",
     "club", "rest", "surf", "tokyo", "download", "racing", "kim", "country"
 })
 
-# Suspicious keywords commonly observed in credential phishing lures
 SUSPICIOUS_KEYWORDS = (
     "login", "verify", "verification", "update", "banking", "secure", "security",
     "account", "signin", "sign-in", "confirm", "confirmation", "password", "wallet",
@@ -37,7 +26,6 @@ SUSPICIOUS_KEYWORDS = (
     "microsoft", "outlook", "office365", "recover", "passcode"
 )
 
-# Detailed documentation and rationale for every extracted feature
 FEATURE_METADATA: Dict[str, Dict[str, Any]] = {
     "url_length": {
         "type": "float",
@@ -219,7 +207,6 @@ FEATURE_NAMES = list(FEATURE_METADATA.keys())
 
 
 def calculate_entropy(text: str) -> float:
-    """Calculate Shannon character entropy of a given text string."""
     if not text:
         return 0.0
     freq: Dict[str, int] = {}
@@ -234,33 +221,24 @@ def calculate_entropy(text: str) -> float:
 
 
 def extract_pure_hostname(authority_or_url: str) -> str:
-    """
-    Safely extracts the pure hostname without userinfo credentials, port, or IPv6 brackets.
-    Handles user:pass@host:port, [::1]:port, and standard hostnames cleanly without network calls.
-    """
     if not authority_or_url:
         return ""
     clean = authority_or_url.strip()
-    # Strip URL scheme if whole URL was provided
     if "://" in clean:
         clean = clean.split("://", 1)[1].split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
     elif "/" in clean:
         clean = clean.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
 
-    # Strip user credentials preceding '@'
     if "@" in clean:
         clean = clean.split("@")[-1]
 
-    # Handle bracketed IPv6 address e.g. [::1]:8080 or [::1]
     if clean.startswith("["):
         bracket_end = clean.find("]")
         if bracket_end != -1:
             return clean[1:bracket_end]
         return clean.lstrip("[").split(":")[0]
 
-    # Strip port if present
     if ":" in clean:
-        # If multiple colons without brackets, it could be a raw IPv6 address (e.g. ::1)
         if clean.count(":") > 1:
             return clean
         return clean.split(":")[0]
@@ -269,7 +247,6 @@ def extract_pure_hostname(authority_or_url: str) -> str:
 
 
 def get_ip_address_obj(host: str) -> Optional[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    """Safely parses an IP address object from a host string, returning None if not an IP."""
     pure = extract_pure_hostname(host)
     if not pure:
         return None
@@ -280,18 +257,10 @@ def get_ip_address_obj(host: str) -> Optional[ipaddress.IPv4Address | ipaddress.
 
 
 def is_ip_host(host: str) -> bool:
-    """
-    Check if a given host string represents an IPv4 or IPv6 address.
-    Robustly handles user credentials (user:pass@host), ports, and bracket wrappers.
-    """
     return get_ip_address_obj(host) is not None
 
 
 def is_private_or_loopback_ip(host: str) -> bool:
-    """
-    Check if a host represents a loopback, private, link-local, or cloud metadata address.
-    Defends against SSRF, intranet probes, and cloud metadata exploitation (169.254.169.254).
-    """
     ip_obj = get_ip_address_obj(host)
     if ip_obj is not None:
         return (
@@ -306,16 +275,11 @@ def is_private_or_loopback_ip(host: str) -> bool:
 
 
 def check_punycode_or_idn(host: str, clean_url: str) -> bool:
-    """
-    Detects Punycode or Internationalized Domain Name (IDN) homograph attacks.
-    Checks for explicit 'xn--' prefix as well as raw Unicode homoglyphs in hostname.
-    """
     if "xn--" in clean_url.lower():
         return True
     pure = extract_pure_hostname(host)
     if "xn--" in pure.lower():
         return True
-    # Test if hostname contains non-ASCII characters or encodes to IDNA 'xn--'
     if any(ord(c) > 127 for c in pure):
         return True
     try:
@@ -329,13 +293,8 @@ def check_punycode_or_idn(host: str, clean_url: str) -> bool:
 
 
 def redact_url_credentials(url_or_netloc: str) -> str:
-    """
-    Redacts sensitive user credentials (passwords) from URL authority components
-    to prevent logging, storage, or reflection of plaintext secrets.
-    """
     if not url_or_netloc:
         return ""
-    # Pattern to match scheme://user:pass@host or user:pass@host
     def _sub(match):
         prefix = match.group(1) or ""
         user = match.group(2) or ""
@@ -351,15 +310,7 @@ def redact_url_credentials(url_or_netloc: str) -> str:
     return re.sub(pattern, _sub, url_or_netloc)
 
 
-
 def normalize_url_string(raw_url: Any) -> str:
-    """
-    Carefully normalize and sanitize input URL strings.
-    - Handles non-string inputs safely
-    - Strips leading and trailing whitespaces and unprintable characters
-    - Adds default 'http://' scheme if missing for proper URI RFC component parsing
-    - Never throws an uncaught exception on malformed inputs
-    """
     if raw_url is None:
         return ""
     if not isinstance(raw_url, str):
@@ -369,10 +320,8 @@ def normalize_url_string(raw_url: Any) -> str:
     if not clean_url:
         return ""
 
-    # Remove null bytes or control characters
     clean_url = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", clean_url)
 
-    # Prepend scheme if missing so urllib.parse can reliably distinguish netloc from path
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", clean_url):
         clean_url = "http://" + clean_url
 
@@ -380,7 +329,6 @@ def normalize_url_string(raw_url: Any) -> str:
 
 
 class _SafeParsed:
-    """Safe fallback container matching standard urllib.parse attributes."""
     def __init__(self, s: str, n: str, p: str, q: str, f: str) -> None:
         self.scheme = s
         self.netloc = n
@@ -390,10 +338,6 @@ class _SafeParsed:
 
 
 def _safe_parse_url(clean_url: str) -> Any:
-    """
-    Safely parses URL with urllib.parse.urlparse, falling back to regex
-    if urllib.parse raises ValueError (e.g. invalid IPv6 bracketed hosts).
-    """
     try:
         return urllib.parse.urlparse(clean_url)
     except Exception:
@@ -409,24 +353,13 @@ def _safe_parse_url(clean_url: str) -> Any:
 
 
 class FeatureExtractor:
-    """
-    Robust, offline URL feature extractor returning standardized numeric dictionaries
-    and diagnostic inspection models.
-    """
 
     def __init__(self) -> None:
-        # Enforce offline mode by disabling remote public suffix list fetching
         self.extractor = tldextract.TLDExtract(cache_dir=None, suffix_list_urls=None)
 
     def extract(self, url: Any, tld_result: Optional[Any] = None) -> Dict[str, float]:
-        """
-        Extract numeric feature values for machine learning inference and training.
-        Guaranteed to return all defined FEATURE_NAMES with float values, even for malformed inputs.
-        Optionally accepts pre-computed tld_result to eliminate duplicate extraction overhead.
-        """
         clean_url = normalize_url_string(url)
         if not clean_url:
-            # Return safe default zeros for empty or null URL
             return {name: 0.0 for name in FEATURE_NAMES}
 
         parsed = _safe_parse_url(clean_url)
@@ -437,7 +370,6 @@ class FeatureExtractor:
             try:
                 extracted = self.extractor(clean_url)
             except Exception:
-                # Fallback if tldextract fails on non-standard strings
                 extracted = tldextract.ExtractResult("", "", "")
 
         host = parsed.netloc or ""
@@ -450,17 +382,14 @@ class FeatureExtractor:
         path_len = len(path)
         query_len = len(query)
 
-        # Registered domain and suffix
         reg_domain = f"{extracted.domain}.{extracted.suffix}" if extracted.suffix else extracted.domain
         domain_name = reg_domain or host
         suffix = (extracted.suffix or "").lower()
 
-        # Subdomains
         subdomain_str = extracted.subdomain or ""
         subdomain_parts = [p for p in subdomain_str.split(".") if p]
         subdomain_count = len(subdomain_parts)
 
-        # Counts of specific characters
         dot_count = clean_url.count(".")
         hyphen_count = clean_url.count("-")
         underscore_count = clean_url.count("_")
@@ -471,14 +400,11 @@ class FeatureExtractor:
         amp_count = clean_url.count("&")
         percent_count = clean_url.count("%")
 
-        # Numeric digits
         digit_count = sum(c.isdigit() for c in clean_url)
         digit_ratio = (digit_count / url_len) if url_len > 0 else 0.0
 
-        # Special characters (characters outside alphanumeric and standard delimiters)
         special_chars = sum(1 for c in clean_url if not c.isalnum() and c not in "/:.-_?=&%#")
 
-        # Binary indicators
         has_ip = 1.0 if is_ip_host(host) else 0.0
         has_https = 1.0 if parsed.scheme.lower() == "https" else 0.0
         has_at_flag = 1.0 if at_count > 0 else 0.0
@@ -487,21 +413,17 @@ class FeatureExtractor:
         has_double_slash_path = 1.0 if "//" in path else 0.0
         has_punycode = 1.0 if check_punycode_or_idn(host, clean_url) else 0.0
 
-        # Suspicious keyword matching across path, query, and subdomain
         searchable_text = f"{path.lower()} {query.lower()} {subdomain_str.lower()}"
         suspicious_count = sum(1 for kw in SUSPICIOUS_KEYWORDS if kw in searchable_text)
 
-        # Query parameter count
         try:
             param_count = len(urllib.parse.parse_qs(query)) if query else 0
         except Exception:
             param_count = query.count("&") + (1 if query else 0)
 
-        # Longest alphanumeric token
         tokens = re.split(r"[/._?=&%#\-~]", clean_url)
         longest_token = max((len(t) for t in tokens if t), default=0)
 
-        # Character entropy
         char_entropy = calculate_entropy(clean_url)
 
         return {
@@ -537,10 +459,6 @@ class FeatureExtractor:
         }
 
     def inspect(self, url: Any) -> Dict[str, Any]:
-        """
-        Produce a diagnostic structural inspection with extracted features
-        and actionable security flags.
-        """
         clean_url = normalize_url_string(url)
         parsed = _safe_parse_url(clean_url)
         extracted = self.extractor(clean_url)
@@ -636,15 +554,12 @@ class FeatureExtractor:
         }
 
 
-# Convenience singleton
 _DEFAULT_EXTRACTOR = FeatureExtractor()
 
 
 def extract_url_features(url: Any) -> Dict[str, float]:
-    """Top-level convenience function to extract features for a single URL."""
     return _DEFAULT_EXTRACTOR.extract(url)
 
 
 def inspect_url(url: Any) -> Dict[str, Any]:
-    """Top-level convenience function to inspect a URL and return features and flags."""
     return _DEFAULT_EXTRACTOR.inspect(url)

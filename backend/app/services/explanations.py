@@ -1,12 +1,3 @@
-"""
-Cybersecurity Explainability and Human-Readable Analysis Engine.
-
-Translates numeric and structural feature observations into plain-English,
-actionable security findings for analysts and end-users.
-Explicitly clarifies that HTTPS transport does not imply website authenticity,
-and reinforces that all predictions are probabilistic defensive assessments.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List
 from backend.app.schemas.scan import ExplanationItem, FeatureItem
@@ -29,7 +20,6 @@ SAFETY_DISCLAIMER_TEXT = (
 
 
 class ExplanationEngine:
-    """Generates structured, human-readable explanations from extracted URL features."""
 
     @classmethod
     def generate_explanations(
@@ -37,10 +27,6 @@ class ExplanationEngine:
         features: Dict[str, float],
         components: Dict[str, str],
     ) -> List[ExplanationItem]:
-        """
-        Analyzes URL features and extracts actionable security findings explaining
-        why a URL is considered risky or low-risk.
-        """
         findings: List[ExplanationItem] = []
 
         host = components.get("netloc", "")
@@ -55,7 +41,6 @@ class ExplanationEngine:
         suffix = components.get("suffix", "")
         path = components.get("path", "")
 
-        # 1. IP Hostname Indicator
         if features.get("has_ip_host", 0.0) == 1.0:
             findings.append(ExplanationItem(
                 rule="RAW_IP_HOST",
@@ -73,7 +58,6 @@ class ExplanationEngine:
                     threat_context="Threat actors exploit internal and link-local IP formats (e.g. 127.0.0.1, 169.254.169.254, RFC1918) for Server-Side Request Forgery (SSRF) and intranet infrastructure reconnaissance."
                 ))
 
-        # 2. Punycode / Homograph Attack Indicator
         if features.get("has_punycode", 0.0) == 1.0:
             findings.append(ExplanationItem(
                 rule="PUNYCODE_HOMOGRAPH",
@@ -83,7 +67,6 @@ class ExplanationEngine:
                 threat_context="Attackers exploit lookalike Unicode characters (e.g. Cyrillic 'а' replacing Latin 'a') to visually spoof brand domains while actually resolving to attacker-controlled infrastructure."
             ))
 
-        # 3. Credential '@' Symbol in URL
         if features.get("has_at_symbol", 0.0) == 1.0 or features.get("at_count", 0.0) > 0:
             findings.append(ExplanationItem(
                 rule="CREDENTIAL_USERINFO_DELIMITER",
@@ -93,7 +76,6 @@ class ExplanationEngine:
                 threat_context="Standard RFC specifications interpret text preceding '@' as user credentials, not the hostname. Attackers use this to display a fake brand name before the '@' while directing victims to the domain after the '@'."
             ))
 
-        # 4. Known URL Shortener
         if features.get("is_shortened", 0.0) == 1.0:
             findings.append(ExplanationItem(
                 rule="LINK_SHORTENER_OBSCURATION",
@@ -103,7 +85,6 @@ class ExplanationEngine:
                 threat_context="Shorteners conceal the true destination hostname, preventing users and basic email filters from inspecting the landing site before click-through."
             ))
 
-        # 5. High-Abuse Top-Level Domain
         if features.get("has_abused_tld", 0.0) == 1.0:
             findings.append(ExplanationItem(
                 rule="HIGH_ABUSE_TLD",
@@ -113,7 +94,6 @@ class ExplanationEngine:
                 threat_context="Free or heavily discounted TLDs attract malicious actors who register throwaway domains in bulk for short-lived phishing lures."
             ))
 
-        # 6. Excessive Subdomain Layering
         sub_count = int(features.get("subdomain_count", 0.0))
         if sub_count >= 3:
             findings.append(ExplanationItem(
@@ -124,7 +104,6 @@ class ExplanationEngine:
                 threat_context="Attackers chain subdomains to simulate authentic URLs on mobile viewports (e.g. 'paypal.com.account-update.attacker.com') where the end of the URL is truncated."
             ))
 
-        # 7. Suspicious Credential Lure Keywords
         kw_count = int(features.get("suspicious_keyword_count", 0.0))
         if kw_count >= 2:
             findings.append(ExplanationItem(
@@ -143,7 +122,6 @@ class ExplanationEngine:
                 threat_context="Authentication keywords can be benign on authentic sites, but heighten risk when combined with anomalous domain structures."
             ))
 
-        # 8. Double Slash Redirect Construction
         if features.get("has_double_slash_path", 0.0) == 1.0:
             findings.append(ExplanationItem(
                 rule="DOUBLE_SLASH_REDIRECT",
@@ -153,7 +131,6 @@ class ExplanationEngine:
                 threat_context="Double slashes inside path parameters frequently indicate open-redirect vulnerabilities where a trusted site is manipulated into redirecting victims to a phishing page."
             ))
 
-        # 9. High Character Entropy
         entropy = features.get("char_entropy", 0.0)
         if entropy > 4.6:
             findings.append(ExplanationItem(
@@ -164,7 +141,6 @@ class ExplanationEngine:
                 threat_context="High entropy suggests algorithmically generated domains (DGA), randomized session tracking, or base64-encoded credential payloads embedded in URL strings."
             ))
 
-        # 10. Baseline finding if no critical anomalies observed
         if not findings:
             findings.append(ExplanationItem(
                 rule="STANDARD_LEXICAL_STRUCTURE",
@@ -178,10 +154,6 @@ class ExplanationEngine:
 
     @classmethod
     def compile_feature_details(cls, features: Dict[str, float]) -> List[FeatureItem]:
-        """
-        Enriches numeric feature dictionary with descriptive metadata, threat rationales,
-        and individual flag evaluations.
-        """
         details: List[FeatureItem] = []
         for name, value in features.items():
             meta = FEATURE_METADATA.get(name, {})

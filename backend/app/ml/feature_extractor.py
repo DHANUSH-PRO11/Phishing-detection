@@ -1,11 +1,3 @@
-"""
-URL Feature Extraction Engine.
-
-Extracts lexical, structural, statistical, and domain features locally
-without performing outbound DNS queries, HTTP requests, or remote executions.
-Defensive cybersecurity tool for offline, secure URL classification.
-"""
-
 from __future__ import annotations
 import math
 import re
@@ -14,20 +6,17 @@ import urllib.parse
 import ipaddress
 import tldextract
 
-# List of known URL shortening domains
 KNOWN_SHORTENERS = {
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "buff.ly", "ow.ly",
     "rb.gy", "cutt.ly", "shorturl.at", "tiny.cc", "rebrand.ly", "shorte.st",
     "v.gd", "tr.im", "prettylinkpro.com", "clickmeter.com", "adf.ly"
 }
 
-# TLDs historically associated with high abuse rates and free/disposable domain registration
 HIGH_ABUSE_TLDS = {
     "tk", "ml", "ga", "cf", "gq", "buzz", "top", "xyz", "work", "fit",
     "club", "rest", "surf", "tokyo", "download", "racing", "kim", "country"
 }
 
-# Suspicious keywords commonly found in phishing lures
 SUSPICIOUS_KEYWORDS = [
     "login", "verify", "verification", "update", "banking", "secure", "security",
     "account", "signin", "sign-in", "confirm", "confirmation", "password", "wallet",
@@ -69,7 +58,6 @@ FEATURE_COLUMNS = [
 
 
 def calculate_entropy(text: str) -> float:
-    """Calculate the Shannon character entropy of a given string."""
     if not text:
         return 0.0
     freq: Dict[str, int] = {}
@@ -84,7 +72,6 @@ def calculate_entropy(text: str) -> float:
 
 
 def is_ip_address(host: str) -> bool:
-    """Check if host is an IPv4 or IPv6 address (excluding port)."""
     if not host:
         return False
     if host.startswith("["):
@@ -101,10 +88,6 @@ def is_ip_address(host: str) -> bool:
 
 
 def normalize_url(url: str) -> str:
-    """
-    Normalizes a URL string for consistent parsing and inspection.
-    Strips leading/trailing whitespace and prepends 'http://' if scheme is missing.
-    """
     clean_url = url.strip()
     if not clean_url:
         return ""
@@ -114,19 +97,11 @@ def normalize_url(url: str) -> str:
 
 
 class FeatureExtractor:
-    """
-    Robust, offline URL feature extractor returning numeric feature arrays
-    and detailed diagnostic metadata.
-    """
 
     def __init__(self) -> None:
-        # Cache tldextract extractor offline mode (no network updates during inference)
         self.extractor = tldextract.TLDExtract(cache_dir=None, suffix_list_urls=None)
 
     def extract_features(self, raw_url: str) -> Dict[str, float]:
-        """
-        Extract numeric feature dictionary for machine learning models.
-        """
         clean_url = normalize_url(raw_url)
         parsed = urllib.parse.urlparse(clean_url)
         extracted = self.extractor(clean_url)
@@ -142,40 +117,31 @@ class FeatureExtractor:
         subdomain = extracted.subdomain or ""
         suffix = extracted.suffix.lower() if extracted.suffix else ""
 
-        # Digit statistics
         num_digits = sum(c.isdigit() for c in clean_url)
         digit_ratio = (num_digits / url_len) if url_len > 0 else 0.0
 
-        # Subdomain count
         subdomain_parts = [p for p in subdomain.split(".") if p]
         num_subdomains = len(subdomain_parts)
 
-        # Host checks
         has_ip = 1.0 if is_ip_address(host) else 0.0
         has_https = 1.0 if parsed.scheme.lower() == "https" else 0.0
         is_shortened = 1.0 if (domain.lower() in KNOWN_SHORTENERS or host.lower() in KNOWN_SHORTENERS) else 0.0
         has_punycode = 1.0 if ("xn--" in host.lower() or "xn--" in clean_url.lower()) else 0.0
 
-        # Suspicious keyword counting across path and query
         searchable_content = f"{path.lower()} {query.lower()} {subdomain.lower()}"
         suspicious_token_count = sum(1 for kw in SUSPICIOUS_KEYWORDS if kw in searchable_content)
 
-        # TLD check
         num_sensitive_tlds = 1.0 if (suffix in HIGH_ABUSE_TLDS) else 0.0
 
-        # Structural anomalies
         has_double_slash_path = 1.0 if ("//" in path) else 0.0
 
-        # Query parameter count
         num_params = len(urllib.parse.parse_qs(query)) if query else 0
 
-        # Vowel to consonant ratio in domain
         domain_letters = [c.lower() for c in domain if c.isalpha()]
         vowels = sum(1 for c in domain_letters if c in "aeiou")
         consonants = len(domain_letters) - vowels
         vowel_ratio = (vowels / max(consonants, 1)) if domain_letters else 0.0
 
-        # Longest token in URL
         tokens = re.split(r"[/._?=&%#\-~]", clean_url)
         longest_token = max((len(t) for t in tokens if t), default=0)
 
@@ -211,10 +177,6 @@ class FeatureExtractor:
         }
 
     def inspect_url(self, raw_url: str) -> Dict[str, Any]:
-        """
-        Extract detailed structural decomposition, numeric features,
-        and flagged indicators for explainability.
-        """
         clean_url = normalize_url(raw_url)
         parsed = urllib.parse.urlparse(clean_url)
         extracted = self.extractor(clean_url)
@@ -224,7 +186,6 @@ class FeatureExtractor:
         path = parsed.path or ""
         query = parsed.query or ""
 
-        # Identify explicit structural warning flags
         flags: List[Dict[str, str]] = []
         if numeric_features["has_ip_address"] == 1.0:
             flags.append({

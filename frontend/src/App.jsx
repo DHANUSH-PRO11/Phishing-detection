@@ -24,7 +24,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-cyber-950 text-slate-100 flex flex-col font-sans selection:bg-red-500/30 selection:text-white">
-      {/* Top Navigation */}
       <Navbar
         activePage={activePage}
         setActivePage={(page) => {
@@ -33,7 +32,6 @@ export default function App() {
         }}
       />
 
-      {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activePage === 'dashboard' && (
           <OverviewDashboard
@@ -68,7 +66,6 @@ export default function App() {
         {activePage === 'settings' && <SettingsInfo />}
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-white/5 bg-cyber-900/60 py-6 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">

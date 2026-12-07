@@ -1,10 +1,3 @@
-"""
-SQLAlchemy ORM Models for Persisted URL Scans.
-
-Maintains complete historical records of submitted URLs, features,
-explanations, model probability, and risk scores.
-"""
-
 from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
@@ -22,7 +15,6 @@ from backend.app.db.database import Base
 
 
 class ScanRecord(Base):
-    """Database entity storing historical URL scan results."""
 
     __tablename__ = "scan_records"
 
@@ -31,8 +23,7 @@ class ScanRecord(Base):
     url = Column(String(2048), nullable=False)
     normalized_url = Column(String(2048), nullable=False, index=True)
     domain = Column(String(255), nullable=False, index=True)
-    
-    # Prediction & Risk
+
     status = Column(String(64), nullable=False, index=True)
     is_phishing = Column(Boolean, nullable=False, default=False)
     is_inconclusive = Column(Boolean, nullable=False, default=False)
@@ -41,12 +32,10 @@ class ScanRecord(Base):
     model_probability = Column(Float, nullable=False)
     model_name = Column(String(128), nullable=False)
 
-    # JSON Serialized Payload Components
     components_json = Column(Text, nullable=False)
     explanations_json = Column(Text, nullable=False)
     features_json = Column(Text, nullable=False)
 
-    # Timestamps
     created_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

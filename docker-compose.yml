@@ -7,7 +7,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phishpassword}
       POSTGRES_DB: ${POSTGRES_DB:-phishshield}
     ports:
-      # Bind to localhost only to prevent external network exposure
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data

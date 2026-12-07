@@ -1,15 +1,3 @@
-"""
-Model Evaluation and Threshold Optimization Suite.
-
-Computes comprehensive cybersecurity classification metrics:
-- Precision, Phishing Recall, F1-Score
-- False Positive Rate (FPR), False Negative Rate (FNR)
-- Precision-Recall AUC (PR-AUC) and ROC-AUC
-- Confusion Matrix (TN, FP, FN, TP)
-- Class-wise metrics
-- Validation-based threshold search prioritizing Phishing Recall with constrained FPR.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 import numpy as np
@@ -30,15 +18,10 @@ def compute_metrics(
     y_proba: np.ndarray | List[float],
     threshold: float = 0.50,
 ) -> Dict[str, Any]:
-    """
-    Computes full set of binary classification metrics at a given decision threshold.
-    Zero fabricated numbers; uses scikit-learn standard evaluators.
-    """
     y_true = np.asarray(y_true).astype(int)
     y_proba = np.asarray(y_proba).astype(float)
     y_pred = (y_proba >= threshold).astype(int)
 
-    # Confusion matrix
     cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
     tn, fp, fn, tp = [int(v) for v in cm.ravel()]
 
@@ -48,7 +31,6 @@ def compute_metrics(
     fpr = (fp / total_negatives) if total_negatives > 0 else 0.0
     fnr = (fn / total_positives) if total_positives > 0 else 0.0
 
-    # Probability-based area metrics (independent of single threshold)
     try:
         roc_auc = float(roc_auc_score(y_true, y_proba))
     except ValueError:
@@ -59,7 +41,6 @@ def compute_metrics(
     except ValueError:
         pr_auc = 0.0
 
-    # Class-wise report
     report_dict = classification_report(
         y_true, y_pred, labels=[0, 1], target_names=["Legitimate (0)", "Phishing (1)"], output_dict=True, zero_division=0
     )
@@ -103,12 +84,6 @@ def find_optimal_threshold(
     min_recall: float = 0.85,
     max_fpr: float = 0.15,
 ) -> Dict[str, Any]:
-    """
-    Sweeps decision thresholds on validation data to select an operating point
-    that prioritizes phishing recall while keeping false positive rate within bounds.
-
-    Never fitted on test data.
-    """
     y_val = np.asarray(y_val).astype(int)
     y_val_proba = np.asarray(y_val_proba).astype(float)
 
@@ -133,16 +108,12 @@ def find_optimal_threshold(
             "fpr": fpr,
         })
 
-        # Selection objective:
-        # Prioritize F1 while heavily penalizing if recall drops below min_recall or fpr exceeds max_fpr.
-        # Break ties by penalizing extreme distance from central 0.50 threshold to avoid brittle boundary thresholds.
         score = f1
         if rec < min_recall:
             score -= (min_recall - rec) * 2.0
         if fpr > max_fpr:
             score -= (fpr - max_fpr) * 2.0
 
-        # Small tie-breaker preferring stable operating points near 0.50
         tie_breaker = -0.01 * abs(float(thresh) - 0.50)
         composite_score = score + tie_breaker
 
@@ -151,7 +122,6 @@ def find_optimal_threshold(
             best_threshold = thresh
             best_metrics = metrics
 
-    # Fallback to 0.50 if candidate search didn't find positive score
     if not best_metrics:
         best_threshold = 0.50
         best_metrics = compute_metrics(y_val, y_val_proba, threshold=0.50)
@@ -166,5 +136,5 @@ def find_optimal_threshold(
             f"F1={best_metrics['f1_score']:.2%}, "
             f"and False Positive Rate={best_metrics['false_positive_rate']:.2%}."
         ),
-        "threshold_sweep_sample": tradeoff_history[::10],  # Sample points for documentation
+        "threshold_sweep_sample": tradeoff_history[::10],
     }

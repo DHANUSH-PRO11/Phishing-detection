@@ -1,14 +1,3 @@
-"""
-Granular Component Performance Profiler and Benchmark Suite.
-
-Isolates and measures:
-1. Pure ML model inference latency (predict_proba)
-2. Pure URL lexical and structural feature extraction
-3. Database insert, query, and aggregate statistics latency
-4. Full ScannerService workflow (extraction + inference + risk calculation + explanations)
-5. Memory usage and CPU timing statistics
-"""
-
 import time
 import os
 import sys
@@ -18,7 +7,6 @@ import psutil
 import numpy as np
 from pathlib import Path
 
-# Ensure project root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.app.ml.features import FeatureExtractor
@@ -50,11 +38,9 @@ def run_benchmarks():
     print("PHISHSHIELD GRANULAR COMPONENT PERFORMANCE PROFILE")
     print("=================================================================")
 
-    # 1. Measure Pure ML Model Inference
     artifacts = load_model()
     sample_features = {name: 1.0 for name in artifacts.feature_names}
-    
-    # Warm-up
+
     for _ in range(50):
         _ = artifacts.predict_features(sample_features)
 
@@ -70,7 +56,6 @@ def run_benchmarks():
     print(f"    p90:  {inf_stats['p90']:.3f} ms | p95: {inf_stats['p95']:.3f} ms | p99: {inf_stats['p99']:.3f} ms")
     print(f"    Throughput: {inf_stats['ops_per_sec']:.1f} inferences/sec")
 
-    # 2. Measure Pure Feature Extraction
     extractor = FeatureExtractor()
     test_urls = [
         "https://www.paypal.com/signin",
@@ -80,7 +65,6 @@ def run_benchmarks():
         "https://en.wikipedia.org/wiki/Phishing",
     ]
 
-    # Warm-up
     for u in test_urls:
         _ = extractor.extract(u)
 
@@ -97,7 +81,6 @@ def run_benchmarks():
     print(f"    p90:  {feat_stats['p90']:.3f} ms | p95: {feat_stats['p95']:.3f} ms | p99: {feat_stats['p99']:.3f} ms")
     print(f"    Throughput: {feat_stats['ops_per_sec']:.1f} extractions/sec")
 
-    # 3. Measure Full ScannerService (Extraction + Inference + Risk Engine + Explanations)
     scan_times = []
     for i in range(500):
         u = test_urls[i % len(test_urls)]
@@ -111,11 +94,9 @@ def run_benchmarks():
     print(f"    p90:  {scan_stats['p90']:.3f} ms | p95: {scan_stats['p95']:.3f} ms | p99: {scan_stats['p99']:.3f} ms")
     print(f"    Throughput: {scan_stats['ops_per_sec']:.1f} scans/sec")
 
-    # 4. Measure Database Operations
     db = SessionLocal()
     dummy_scan = scan_url("https://example.com/test-db-latency")
 
-    # Insert Latency
     db_insert_times = []
     for _ in range(100):
         t0 = time.perf_counter()
@@ -123,7 +104,6 @@ def run_benchmarks():
         db_insert_times.append((time.perf_counter() - t0) * 1000.0)
     db_insert_stats = compute_percentiles(db_insert_times)
 
-    # Aggregate Statistics Latency
     db_stats_times = []
     for _ in range(100):
         t0 = time.perf_counter()
@@ -131,7 +111,6 @@ def run_benchmarks():
         db_stats_times.append((time.perf_counter() - t0) * 1000.0)
     db_agg_stats = compute_percentiles(db_stats_times)
 
-    # History Pagination Latency
     db_hist_times = []
     for _ in range(100):
         t0 = time.perf_counter()

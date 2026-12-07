@@ -1,7 +1,3 @@
-"""
-Scan History and Details Endpoints.
-"""
-
 from __future__ import annotations
 import csv
 import io
@@ -24,10 +20,6 @@ router = APIRouter(tags=["History"])
 
 
 def sanitize_csv_cell(value: Any) -> str:
-    """
-    Sanitizes string cells written to CSV to neutralize formula injection (CWE-1236).
-    If a cell starts with '=', '+', '-', '@', tab, or carriage return, prepends a single quote.
-    """
     if value is None:
         return ""
     val_str = str(value)
@@ -55,9 +47,6 @@ def get_scan_history(
     sort_order: str = Query(default="desc", pattern="^(asc|desc)$", description="Sort order ('asc' or 'desc')."),
     db: Session = Depends(get_db),
 ) -> PaginatedHistoryResponse:
-    """
-    Retrieves filtered, searched, and sorted scan history with pagination metadata.
-    """
     skip = (page - 1) * size
     records, total = crud.list_scans(
         db,
@@ -107,10 +96,6 @@ def export_history_csv(
     risk_category: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> Response:
-    """
-    Streams filtered scan history as a downloaded CSV file.
-    Sanitizes all cells to prevent formula injection (CWE-1236).
-    """
     records, _ = crud.list_scans(
         db,
         skip=0,
@@ -151,7 +136,6 @@ def export_history_csv(
 
 
 def _validate_scan_id_format(scan_id: str) -> None:
-    """Validates that scan_id conforms to UUID format."""
     import uuid
     try:
         uuid.UUID(str(scan_id))
@@ -168,10 +152,6 @@ def _validate_scan_id_format(scan_id: str) -> None:
     summary="Get Individual Scan Details"
 )
 def get_scan_details(scan_id: str, db: Session = Depends(get_db)) -> ScanDetailItem:
-    """
-    Returns full details for a scan record, including deserialized components,
-    explanations, and features.
-    """
     _validate_scan_id_format(scan_id)
     record = crud.get_scan_by_id(db, scan_id)
     if not record:
@@ -211,9 +191,6 @@ def get_scan_details(scan_id: str, db: Session = Depends(get_db)) -> ScanDetailI
     summary="Delete a Scan Record"
 )
 def delete_scan(scan_id: str, db: Session = Depends(get_db)) -> DeleteResponse:
-    """
-    Deletes a historical scan record from the database.
-    """
     _validate_scan_id_format(scan_id)
     success = crud.delete_scan_by_id(db, scan_id)
     if not success:

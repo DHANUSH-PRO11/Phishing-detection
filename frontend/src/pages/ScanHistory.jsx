@@ -28,14 +28,12 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [riskCategoryFilter, setRiskCategoryFilter] = useState('');
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState('desc');
 
-  // Deletion Modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -87,7 +85,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
     try {
       await api.deleteScan(deleteTarget.scan_id);
       setDeleteTarget(null);
-      // Refresh list
       fetchHistory();
     } catch (err) {
       alert(`Deletion failed: ${err.message}`);
@@ -104,7 +101,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-white/5">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
@@ -136,10 +132,8 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
       <div className="cyber-card p-4 rounded-2xl border border-white/10 space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-3">
-          {/* Search Input */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -151,7 +145,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
             />
           </div>
 
-          {/* Status Filter */}
           <select
             aria-label="Filter by Status"
             value={statusFilter}
@@ -167,7 +160,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
             <option value="Inconclusive">Inconclusive</option>
           </select>
 
-          {/* Risk Tier Filter */}
           <select
             aria-label="Filter by Risk Tier"
             value={riskCategoryFilter}
@@ -184,7 +176,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
             <option value="Low Risk">Low Risk</option>
           </select>
 
-          {/* Sort Field */}
           <select
             aria-label="Sort Order"
             value={`${sortBy}:${sortOrder}`}
@@ -227,7 +218,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
         )}
       </div>
 
-      {/* Main Table */}
       <div className="cyber-card rounded-2xl border border-white/10 overflow-hidden">
         {loading && items.length === 0 ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400">
@@ -355,7 +345,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
           </div>
         )}
 
-        {/* Pagination Bar */}
         {total > 0 && (
           <div className="p-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-400">
             <div className="flex items-center gap-2">
@@ -400,7 +389,6 @@ export default function ScanHistory({ onSelectScan, onNavigateToScanner }) {
         )}
       </div>
 
-      {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="cyber-card p-6 rounded-2xl border border-red-500/40 max-w-md w-full shadow-2xl animate-scaleIn">

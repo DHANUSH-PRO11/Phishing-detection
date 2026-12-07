@@ -82,7 +82,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
     ? ((stats.phishing_detected_count / totalScans) * 100).toFixed(1)
     : 0;
 
-  // Real Status Distribution for Recharts
   const statusPieData = stats?.status_distribution
     ? Object.entries(stats.status_distribution).map(([name, value]) => ({
         name,
@@ -96,7 +95,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
     'Inconclusive': '#f59e0b',
   };
 
-  // Real Risk Category Data for Recharts BarChart
   const riskBarData = stats?.risk_category_distribution
     ? Object.entries(stats.risk_category_distribution).map(([cat, count]) => ({
         category: cat,
@@ -106,7 +104,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Quick Action */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-white/5">
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
@@ -145,7 +142,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
         />
       ) : (
         <>
-          {/* Key Metrics Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               title="Total Scans Executed"
@@ -181,9 +177,7 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
             />
           </div>
 
-          {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Status Classification Distribution */}
             <div className="cyber-card p-5 rounded-2xl border border-white/10 flex flex-col justify-between">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-white">Classification Distribution</h3>
@@ -231,7 +225,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
               </div>
             </div>
 
-            {/* Risk Category Distribution */}
             <div className="cyber-card p-5 rounded-2xl border border-white/10 flex flex-col justify-between">
               <div className="mb-4">
                 <h3 className="text-sm font-semibold text-white">Risk Tier Stratification</h3>
@@ -271,9 +264,7 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
             </div>
           </div>
 
-          {/* Bottom Grid: Recent Timeline & Top Flagged Domains */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Recent Scans (2 cols) */}
             <div className="lg:col-span-2 cyber-card p-5 rounded-2xl border border-white/10">
               <div className="flex items-center justify-between mb-4">
                 <div>
@@ -341,7 +332,6 @@ export default function OverviewDashboard({ onNavigateToScanner, onSelectScan })
               </div>
             </div>
 
-            {/* Top Flagged Domains (1 col) */}
             <div className="cyber-card p-5 rounded-2xl border border-white/10">
               <div className="flex items-center gap-2 mb-4">
                 <Globe className="w-4 h-4 text-red-400" />

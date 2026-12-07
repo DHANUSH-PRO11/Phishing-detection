@@ -14,7 +14,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Custom scrollbar for sleek cyber look */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -30,7 +29,6 @@ body {
   background: #334460;
 }
 
-/* Glassmorphic and subtle cyber border effects */
 .cyber-card {
   background: rgba(17, 23, 34, 0.75);
   backdrop-filter: blur(12px);

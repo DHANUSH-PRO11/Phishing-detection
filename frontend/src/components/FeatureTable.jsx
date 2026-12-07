@@ -15,7 +15,6 @@ export default function FeatureTable({ featureDetails = [] }) {
 
   return (
     <div className="cyber-card rounded-2xl overflow-hidden border border-white/10">
-      {/* Header & Controls */}
       <div className="p-4 sm:p-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-white">Extracted URL Features</h3>
@@ -25,7 +24,6 @@ export default function FeatureTable({ featureDetails = [] }) {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Search */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -37,7 +35,6 @@ export default function FeatureTable({ featureDetails = [] }) {
             />
           </div>
 
-          {/* Toggle Flagged */}
           <button
             onClick={() => setOnlyFlagged(!onlyFlagged)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1.5 transition-colors ${
@@ -52,7 +49,6 @@ export default function FeatureTable({ featureDetails = [] }) {
         </div>
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-900/50 text-slate-400 border-b border-white/5 uppercase font-mono tracking-wider">

@@ -44,7 +44,6 @@ export default function Navbar({ activePage, setActivePage }) {
     <header className="sticky top-0 z-50 bg-cyber-900/90 backdrop-blur-md border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Brand Logo */}
           <div
             className="flex items-center gap-3 cursor-pointer"
             onClick={() => setActivePage('dashboard')}
@@ -63,7 +62,6 @@ export default function Navbar({ activePage, setActivePage }) {
             </div>
           </div>
 
-          {/* Desktop Nav Items */}
           <nav className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -85,7 +83,6 @@ export default function Navbar({ activePage, setActivePage }) {
             })}
           </nav>
 
-          {/* System Health Status Indicator */}
           <div className="hidden sm:flex items-center gap-3">
             <div
               className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono border ${
@@ -110,7 +107,6 @@ export default function Navbar({ activePage, setActivePage }) {
             </div>
           </div>
 
-          {/* Mobile menu trigger */}
           <div className="flex md:hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -123,7 +119,6 @@ export default function Navbar({ activePage, setActivePage }) {
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
         <div className="md:hidden bg-cyber-900 border-b border-white/10 px-4 pt-2 pb-4 space-y-1">
           {navItems.map((item) => {

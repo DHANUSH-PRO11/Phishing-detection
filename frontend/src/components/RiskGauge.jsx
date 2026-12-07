@@ -58,7 +58,6 @@ export default function RiskGauge({ score = 0, probability = 0, category = 'Low 
         </span>
       </div>
 
-      {/* Main Score Display */}
       <div className="flex items-baseline gap-2 mb-3">
         <span className={`text-5xl font-black font-mono tracking-tight ${theme.color}`}>
           {score}
@@ -66,7 +65,6 @@ export default function RiskGauge({ score = 0, probability = 0, category = 'Low 
         <span className="text-slate-500 text-sm font-mono">/ 100</span>
       </div>
 
-      {/* Progress Bar */}
       <div className="w-full bg-slate-800/80 rounded-full h-2.5 mb-4 overflow-hidden border border-white/5">
         <div
           className={`h-full rounded-full transition-all duration-700 ease-out ${theme.bar}`}
@@ -74,7 +72,6 @@ export default function RiskGauge({ score = 0, probability = 0, category = 'Low 
         />
       </div>
 
-      {/* Secondary Metrics: Probability vs Threshold */}
       <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/5 text-xs">
         <div>
           <span className="text-slate-400 block mb-0.5">ML Probability</span>

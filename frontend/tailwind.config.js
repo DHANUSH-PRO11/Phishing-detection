@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
@@ -17,10 +16,10 @@ export default {
           600: '#334460',
         },
         risk: {
-          low: '#10b981',      // Emerald green
-          medium: '#f59e0b',   // Amber
-          high: '#f97316',     // Orange
-          critical: '#ef4444', // Red
+          low: '#10b981',
+          medium: '#f59e0b',
+          high: '#f97316',
+          critical: '#ef4444',
         }
       },
       fontFamily: {

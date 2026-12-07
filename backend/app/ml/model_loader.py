@@ -1,11 +1,3 @@
-"""
-Model Loader and Schema Validation Service.
-
-Safely loads, verifies, and executes serialized machine learning pipelines.
-Provides strict schema validation, deterministic probability inference,
-and informative error handling when model artifacts are missing.
-"""
-
 from __future__ import annotations
 import json
 import logging
@@ -25,7 +17,6 @@ logger = logging.getLogger(__name__)
 
 
 def _resolve_default_artifacts_dir() -> Path:
-    """Safely locates model artifacts whether run from root, backend/, or container."""
     env_dir = os.environ.get("MODEL_DIR")
     if env_dir:
         p = Path(env_dir)
@@ -49,18 +40,15 @@ DEFAULT_ARTIFACTS_DIR = _resolve_default_artifacts_dir()
 
 
 class ModelNotFoundError(FileNotFoundError):
-    """Raised when expected trained model artifacts are missing from disk."""
     pass
 
 
 class SchemaValidationError(ValueError):
-    """Raised when model feature schema or configuration is invalid or corrupted."""
     pass
 
 
 @dataclass
 class ModelArtifacts:
-    """Encapsulates a verified, loaded ML pipeline and its metadata."""
     pipeline: Pipeline
     feature_names: List[str]
     threshold: float
@@ -68,23 +56,13 @@ class ModelArtifacts:
     artifacts_dir: Path
 
     def predict_features(self, features_dict: Dict[str, float]) -> Tuple[float, str]:
-        """
-        Runs model inference on a dictionary of numeric features.
-        Returns:
-            probability (float): Model's calibrated phishing probability in [0.0, 1.0]
-            prediction (str): 'Potentially Phishing' or 'No Phishing Indicators Detected'
-        """
-        # Validate that all expected features are present
         missing = [f for f in self.feature_names if f not in features_dict]
         if missing:
             raise SchemaValidationError(f"Inference input is missing required features: {missing}")
 
-        # Assemble 2D float64 NumPy array with strict feature column ordering matching training schema
-        # Using NumPy directly avoids per-request Pandas DataFrame overhead (~1.6ms speedup)
         feature_vals = [float(features_dict[name]) for name in self.feature_names]
         feature_arr = np.array([feature_vals], dtype=np.float64)
 
-        # Predict probability for positive class (1 = Phishing)
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=UserWarning)
             proba = float(self.pipeline.predict_proba(feature_arr)[0, 1])
@@ -97,15 +75,10 @@ class ModelArtifacts:
         return proba, prediction
 
 
-# Module-level cache for high-throughput API inference
 _LOADED_ARTIFACTS: Optional[ModelArtifacts] = None
 
 
 def load_model(artifacts_dir: str | Path | None = None, force_reload: bool = False) -> ModelArtifacts:
-    """
-    Safely loads and validates serialized model, feature schema, and metadata.
-    Raises ModelNotFoundError with clear guidance if files are absent.
-    """
     global _LOADED_ARTIFACTS
     target_dir = Path(artifacts_dir) if artifacts_dir else DEFAULT_ARTIFACTS_DIR
 
@@ -116,7 +89,6 @@ def load_model(artifacts_dir: str | Path | None = None, force_reload: bool = Fal
     schema_path = target_dir / "feature_schema.json"
     metadata_path = target_dir / "model_metadata.json"
 
-    # Explicit artifact availability verification
     missing_files = []
     for p in (model_path, schema_path, metadata_path):
         if not p.exists():
@@ -128,7 +100,6 @@ def load_model(artifacts_dir: str | Path | None = None, force_reload: bool = Fal
             "Please run 'python backend/app/ml/train.py' to train, evaluate, and serialize the model."
         )
 
-    # 1. Load Feature Schema and validate against runtime FEATURE_NAMES
     try:
         with open(schema_path, "r", encoding="utf-8") as f:
             schema_data = json.load(f)
@@ -143,7 +114,6 @@ def load_model(artifacts_dir: str | Path | None = None, force_reload: bool = Fal
         diff = set(feature_names).symmetric_difference(set(FEATURE_NAMES))
         raise SchemaValidationError(f"Feature schema mismatch between serialized model and codebase: {diff}")
 
-    # 2. Load Model Metadata
     try:
         with open(metadata_path, "r", encoding="utf-8") as f:
             metadata = json.load(f)
@@ -154,7 +124,6 @@ def load_model(artifacts_dir: str | Path | None = None, force_reload: bool = Fal
     if not (0.0 < threshold < 1.0):
         raise SchemaValidationError(f"Invalid decision threshold {threshold}; must be strictly in (0.0, 1.0).")
 
-    # 3. Load Scikit-Learn Pipeline
     try:
         pipeline = joblib.load(model_path)
     except Exception as exc:
@@ -181,29 +150,17 @@ def predict_url(
     artifacts: Optional[ModelArtifacts] = None,
     extractor: Optional[FeatureExtractor] = None,
 ) -> Dict[str, Any]:
-    """
-    End-to-end inference for a URL string:
-    - Extracts features offline
-    - Computes model probability using serialized champion pipeline
-    - Evaluates prediction against validation-tuned decision threshold
-    - Identifies inconclusive/borderline cases within margin
-    """
     model_obj = artifacts or load_model()
     ext = extractor or FeatureExtractor()
 
-    # Extract all 29 features
     features = ext.extract(url)
 
-    # Predict probability and classification
     proba, prediction = model_obj.predict_features(features)
 
-    # Inconclusive evaluation (within close vicinity of threshold, e.g. +/- 0.04)
     margin = 0.04
     is_inconclusive = abs(proba - model_obj.threshold) <= margin
     final_prediction = "Inconclusive" if is_inconclusive else prediction
 
-    # Calibrated 0-100 risk score
-    # Scales probability to an intuitive 0-100 risk integer
     risk_score = round(proba * 100)
 
     return {

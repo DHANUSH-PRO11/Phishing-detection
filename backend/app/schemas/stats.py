@@ -1,7 +1,3 @@
-"""
-Pydantic Schemas for Dashboard Analytics and Aggregates.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List
 from pydantic import BaseModel, Field
@@ -21,7 +17,6 @@ class TopDomainItem(BaseModel):
 
 
 class StatsResponse(BaseModel):
-    """Real aggregate metrics computed directly from stored records."""
     total_scans: int
     phishing_detected_count: int
     legitimate_count: int

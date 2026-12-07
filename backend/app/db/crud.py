@@ -1,10 +1,3 @@
-"""
-Database CRUD and Real Aggregate Analytics.
-
-Handles persistence, retrieval, filtering, pagination, deletion, and
-dynamic statistical aggregations computed from real stored scan records.
-"""
-
 from __future__ import annotations
 import json
 import uuid
@@ -18,7 +11,6 @@ from backend.app.schemas.scan import ScanResponse
 
 
 def create_scan_record(db: Session, scan: ScanResponse) -> ScanRecord:
-    """Persists a new URL scan result to the database."""
     record = ScanRecord(
         scan_id=str(uuid.uuid4()),
         url=scan.url,
@@ -43,7 +35,6 @@ def create_scan_record(db: Session, scan: ScanResponse) -> ScanRecord:
 
 
 def get_scan_by_id(db: Session, scan_id: str) -> Optional[ScanRecord]:
-    """Finds an individual scan record by its unique UUID scan_id."""
     return db.query(ScanRecord).filter(ScanRecord.scan_id == scan_id).first()
 
 
@@ -57,12 +48,8 @@ def list_scans(
     sort_by: str = "created_at",
     sort_order: str = "desc",
 ) -> Tuple[List[ScanRecord], int]:
-    """
-    Returns filtered, searched, paginated scan history and total count.
-    """
     query = db.query(ScanRecord)
 
-    # 1. Search filter across URL, domain
     if search:
         search_term = f"%{search.strip()}%"
         query = query.filter(
@@ -70,17 +57,14 @@ def list_scans(
             (ScanRecord.domain.ilike(search_term))
         )
 
-    # 2. Status filter
     if status:
         query = query.filter(ScanRecord.status == status)
 
-    # 3. Risk Category filter
     if risk_category:
         query = query.filter(ScanRecord.risk_category == risk_category)
 
     total_count = query.count()
 
-    # 4. Sorting with strict column whitelisting (prevents reflection/injection exceptions)
     allowed_columns = {
         "created_at": ScanRecord.created_at,
         "risk_score": ScanRecord.risk_score,
@@ -101,7 +85,6 @@ def list_scans(
 
 
 def delete_scan_by_id(db: Session, scan_id: str) -> bool:
-    """Deletes a scan record by its scan_id."""
     record = get_scan_by_id(db, scan_id)
     if not record:
         return False
@@ -111,10 +94,6 @@ def delete_scan_by_id(db: Session, scan_id: str) -> bool:
 
 
 def get_aggregate_statistics(db: Session) -> Dict[str, Any]:
-    """
-    Computes real aggregate statistics directly from persisted records.
-    Never uses hardcoded or fabricated statistics.
-    """
     summary = (
         db.query(
             func.count(ScanRecord.id).label("total"),
@@ -145,7 +124,6 @@ def get_aggregate_statistics(db: Session) -> Dict[str, Any]:
     legitimate_count = max(0, total_scans - phishing_count - inconclusive_count)
     avg_risk = float(summary.avg_risk or 0.0)
 
-    # Status distribution
     status_counts = (
         db.query(ScanRecord.status, func.count(ScanRecord.id))
         .group_by(ScanRecord.status)
@@ -153,7 +131,6 @@ def get_aggregate_statistics(db: Session) -> Dict[str, Any]:
     )
     status_dist = {status: count for status, count in status_counts}
 
-    # Risk category distribution
     cat_counts = (
         db.query(ScanRecord.risk_category, func.count(ScanRecord.id))
         .group_by(ScanRecord.risk_category)
@@ -161,7 +138,6 @@ def get_aggregate_statistics(db: Session) -> Dict[str, Any]:
     )
     cat_dist = {cat: count for cat, count in cat_counts}
 
-    # Top high-risk domains
     top_flagged = (
         db.query(ScanRecord.domain, func.count(ScanRecord.id).label("count"))
         .filter(ScanRecord.is_phishing == True)
@@ -172,7 +148,6 @@ def get_aggregate_statistics(db: Session) -> Dict[str, Any]:
     )
     top_domains = [{"domain": d, "count": c} for d, c in top_flagged if d]
 
-    # Recent scans timeline (last 10 scans)
     recent = (
         db.query(ScanRecord)
         .order_by(desc(ScanRecord.created_at))

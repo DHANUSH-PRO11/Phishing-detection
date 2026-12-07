@@ -1,33 +1,4 @@
-# =============================================================================
-# Phishing Website Detection Platform - Multi-Instance Scaled Deployment Profile
-# =============================================================================
-# Architecture:
-#   [ Client Traffic ]
-#          │ (Port 80/443)
-#          ▼
-#   ┌───────────────────────────────┐
-#   │ Nginx Load Balancer (Reverse) │
-#   └───────┬───────────────┬───────┘
-#           │ /api/         │ /
-#     ┌─────┴─────┐         ▼
-#     │           │   ┌───────────┐
-#     ▼           ▼   │ Frontend  │
-# ┌───────┐   ┌───────┐ └───────────┘
-# │Backend│   │Backend│   (Nginx SPA)
-# │Node 1 │...│Node 3 │
-# └───┬───┘   └───┬───┘
-#     └─────┬─────┘
-#           ▼
-#    ┌─────────────┐
-#    │ Shared      │
-#    │ PostgreSQL  │
-#    └─────────────┘
-# =============================================================================
-
 services:
-  # ---------------------------------------------------------------------------
-  # 1. Shared PostgreSQL Database
-  # ---------------------------------------------------------------------------
   db:
     image: postgres:16-alpine
     container_name: phishshield-scale-db
@@ -35,8 +6,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-phishuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phishpassword}
       POSTGRES_DB: ${POSTGRES_DB:-phishshield}
-    # Security: Database is NOT exposed to the host machine.
-    # Only accessible across the isolated container bridge network.
     volumes:
       - pgdata_scale:/var/lib/postgresql/data
     healthcheck:
@@ -48,9 +17,6 @@ services:
       - phishshield-net
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # 2. FastAPI Backend Instance 1
-  # ---------------------------------------------------------------------------
   backend1:
     build:
       context: ./backend
@@ -81,9 +47,6 @@ services:
       - phishshield-net
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # 3. FastAPI Backend Instance 2
-  # ---------------------------------------------------------------------------
   backend2:
     build:
       context: ./backend
@@ -114,9 +77,6 @@ services:
       - phishshield-net
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # 4. FastAPI Backend Instance 3
-  # ---------------------------------------------------------------------------
   backend3:
     build:
       context: ./backend
@@ -147,27 +107,19 @@ services:
       - phishshield-net
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # 5. React Frontend Single Page Application
-  # ---------------------------------------------------------------------------
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: phishshield-scale-frontend
-    # Internal exposure only; Nginx load balancer serves client traffic
     networks:
       - phishshield-net
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # 6. Nginx Load Balancer and Gateway Reverse Proxy
-  # ---------------------------------------------------------------------------
   nginx:
     image: nginx:1.25-alpine
     container_name: phishshield-load-balancer
     ports:
-      # Public entrypoint for user traffic and load testing
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro

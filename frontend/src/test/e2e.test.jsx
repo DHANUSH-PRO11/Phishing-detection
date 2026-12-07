@@ -126,14 +126,11 @@ describe('End-to-End Application Flow', () => {
 
     render(<App />);
 
-    // 1. Initial Dashboard loads
     expect(await screen.findByText(/Security Telemetry & Overview/i)).toBeInTheDocument();
 
-    // 2. Click "Scan Suspicious URL" or Nav to Scanner
     const scannerNavBtns = screen.getAllByRole('button', { name: /URL Scanner/i });
     fireEvent.click(scannerNavBtns[0]);
 
-    // 3. On Scanner page
     expect(await screen.findByText(/Cybersecurity URL Scanner/i)).toBeInTheDocument();
 
     const input = screen.getByPlaceholderText(/e.g., https:\/\//i);
@@ -144,22 +141,18 @@ describe('End-to-End Application Flow', () => {
     const scanBtn = screen.getByRole('button', { name: /Scan URL/i });
     fireEvent.click(scanBtn);
 
-    // 4. Result appears
     await waitFor(() => {
       expect(api.scanUrl).toHaveBeenCalledWith('http://phishing-login-portal.com/update-security');
     });
 
     expect(await screen.findByText('Credential Harvesting Keywords')).toBeInTheDocument();
 
-    // 5. Click "View Full Diagnostics & Features"
     const viewDetailsBtn = screen.getByRole('button', { name: /View Full Diagnostics & Features/i });
     fireEvent.click(viewDetailsBtn);
 
-    // 6. On Scan Details dossier
     expect(await screen.findByText(/Security Diagnostic Dossier/i)).toBeInTheDocument();
     expect(screen.getByText('URL Structural Decomposition')).toBeInTheDocument();
 
-    // 7. Navigate to History
     const historyNavBtns = screen.getAllByRole('button', { name: /Scan History/i });
     fireEvent.click(historyNavBtns[0]);
 

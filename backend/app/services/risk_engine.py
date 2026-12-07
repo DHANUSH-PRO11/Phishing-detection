@@ -1,11 +1,3 @@
-"""
-Cybersecurity Risk Engine.
-
-Synthesizes machine learning probability estimates with deterministic
-structural red flags into a calibrated 0-100 Risk Score.
-Transparently documents calculation formulas and methodology boundaries.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 from backend.app.schemas.scan import RiskBreakdown
@@ -29,7 +21,6 @@ LIMITATIONS_CAVEAT = (
 
 
 class RiskEngine:
-    """Calculates calibrated composite risk scores and qualitative severity categories."""
 
     HEURISTIC_WEIGHTS = {
         "has_ip_host": 30.0,
@@ -42,7 +33,6 @@ class RiskEngine:
 
     @classmethod
     def calculate_heuristic_penalty(cls, features: Dict[str, float]) -> Tuple[float, List[Dict[str, Any]]]:
-        """Calculates additive heuristic penalties from structural threat indicators."""
         total_penalty = 0.0
         applied_penalties: List[Dict[str, Any]] = []
 
@@ -54,7 +44,6 @@ class RiskEngine:
                     "penalty": weight,
                 })
 
-        # Excessive subdomains (>= 3)
         subdomains = features.get("subdomain_count", 0.0)
         if subdomains >= 3:
             penalty = 10.0
@@ -64,7 +53,6 @@ class RiskEngine:
                 "penalty": penalty,
             })
 
-        # Suspicious credential keywords (>= 2)
         kw_count = features.get("suspicious_keyword_count", 0.0)
         if kw_count >= 2:
             penalty = 15.0
@@ -81,7 +69,6 @@ class RiskEngine:
                 "penalty": penalty,
             })
 
-        # High character entropy (> 4.6)
         entropy = features.get("char_entropy", 0.0)
         if entropy > 4.6:
             penalty = 10.0
@@ -100,18 +87,12 @@ class RiskEngine:
         decision_threshold: float,
         features: Dict[str, float]
     ) -> RiskBreakdown:
-        """
-        Synthesizes model probability and structural indicators into a comprehensive RiskBreakdown.
-        """
         clamped_prob = max(0.0, min(1.0, float(model_probability)))
         heuristic_penalty, _ = cls.calculate_heuristic_penalty(features)
 
-        # Baseline risk component from statistical ML model (scaled 0-100)
-        # We blend 70% model probability with additive structural penalties
         raw_score = (0.70 * (clamped_prob * 100.0)) + heuristic_penalty
         final_risk = int(round(max(0.0, min(100.0, raw_score))))
 
-        # Determine qualitative category
         if final_risk >= 85:
             category = "Critical Risk"
         elif final_risk >= 60:
@@ -137,25 +118,13 @@ class RiskEngine:
         risk: RiskBreakdown,
         margin: float = 0.04
     ) -> Tuple[str, bool, bool]:
-        """
-        Determines the official prediction status:
-        - 'Potentially Phishing'
-        - 'No Phishing Indicators Detected'
-        - 'Inconclusive'
-
-        Returns:
-            (status_string, is_phishing_bool, is_inconclusive_bool)
-        """
         prob = risk.model_probability
         thresh = risk.decision_threshold
         final_score = risk.final_risk_score
 
-        # If high risk or probability exceeds threshold, classify as Potentially Phishing
         if final_score >= 60 or prob >= thresh:
             return "Potentially Phishing", True, False
 
-        # Inconclusive check: Probability is close to decision threshold (+/- margin)
-        # AND no major structural red flags exist to disambiguate
         if abs(prob - thresh) <= margin and final_score < 50:
             return "Inconclusive", False, True
 

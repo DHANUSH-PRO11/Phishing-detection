@@ -1,7 +1,3 @@
-"""
-URL Scanning API Endpoint.
-"""
-
 from __future__ import annotations
 import logging
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,14 +20,6 @@ router = APIRouter(tags=["Scanner"])
     summary="Scan and Analyze a URL"
 )
 def scan_url_endpoint(payload: ScanRequest, db: Session = Depends(get_db)) -> ScanResponse:
-    """
-    Analyzes a URL string offline:
-    - Extracts 29 lexical and structural features
-    - Runs ML probability inference
-    - Synthesizes a calibrated 0-100 Risk Score
-    - Generates plain-English findings
-    - Persists the completed assessment to the database
-    """
     try:
         scan_result = scan_url(payload.url)
     except ValueError as exc:
@@ -51,7 +39,6 @@ def scan_url_endpoint(payload: ScanRequest, db: Session = Depends(get_db)) -> Sc
             detail="An error occurred while evaluating the URL. Please verify formatting and try again."
         ) from exc
 
-    # Persist scan result to database
     try:
         record = crud.create_scan_record(db, scan_result)
         scan_result.scan_id = record.scan_id

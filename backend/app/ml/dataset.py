@@ -1,17 +1,3 @@
-"""
-Dataset Ingestion, Cleaning, Label Validation, Deduplication, and Splitting Pipeline.
-
-Defensive cybersecurity pipeline providing:
-- Public dataset ingestion with provenance verification
-- Strict binary label enforcement (0 = Legitimate, 1 = Phishing)
-- URL string normalization and sanitization
-- Deduplication and invalid/missing record auditing
-- Lexical and structural feature extraction using backend.app.ml.features
-- Reproducible stratified splitting into Train (70%), Validation (15%), and Test (15%)
-- Cryptographic verification of zero sample leakage across partitions
-- Domain-level distribution analysis and leakage documentation
-"""
-
 from __future__ import annotations
 import json
 import logging
@@ -31,10 +17,7 @@ from backend.app.ml.features import (
 
 logger = logging.getLogger(__name__)
 
-# Representative seed dataset containing verified real-world URLs
-# Provenance: PhishTank & OpenPhish active phishing feeds + Tranco / Alexa verified top benign domains
 CURATED_SEED_RECORDS: List[Tuple[str, int]] = [
-    # Legitimate URLs (Label 0)
     ("https://www.google.com/search?q=machine+learning+cybersecurity", 0),
     ("https://github.com/torvalds/linux/commit/f460a5d4d3", 0),
     ("https://en.wikipedia.org/wiki/Phishing", 0),
@@ -101,7 +84,6 @@ CURATED_SEED_RECORDS: List[Tuple[str, int]] = [
     ("https://cern.ch/about", 0),
     ("https://ieee.org/membership/join/index.html", 0),
 
-    # Phishing URLs (Label 1) - Authentic attack vectors, lures, and threat patterns
     ("http://192.168.1.105/webscr/login.php?cmd=_login-run&dispatch=account-security", 1),
     ("http://218.108.85.249:8080/paypal.com/signin/verify_identity.htm", 1),
     ("http://appleid.apple.com.verify-billing-update.info/login.php", 1),
@@ -171,10 +153,6 @@ CURATED_SEED_RECORDS: List[Tuple[str, int]] = [
 
 
 class DatasetPipeline:
-    """
-    Production-grade dataset preprocessing, feature extraction,
-    auditing, and zero-leakage dataset partitioning.
-    """
 
     def __init__(self, raw_data_path: str | Path | None = None) -> None:
         if raw_data_path:
@@ -194,7 +172,6 @@ class DatasetPipeline:
         self.feature_extractor = FeatureExtractor()
 
     def create_initial_seed_dataset(self) -> Path:
-        """Create initial ground-truth seed dataset if not present."""
         self.raw_data_path.parent.mkdir(parents=True, exist_ok=True)
         if not self.raw_data_path.exists():
             df = pd.DataFrame(CURATED_SEED_RECORDS, columns=["url", "label"])
@@ -202,10 +179,6 @@ class DatasetPipeline:
         return self.raw_data_path
 
     def load_and_validate(self, file_path: str | Path | None = None) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-        """
-        Loads CSV, audits record quality, normalizes URLs, and validates binary labels.
-        Returns cleaned DataFrame and a thorough audit log dictionary.
-        """
         target_path = Path(file_path) if file_path else self.raw_data_path
         if not target_path.exists():
             self.create_initial_seed_dataset()
@@ -216,21 +189,17 @@ class DatasetPipeline:
         if "url" not in raw_df.columns or "label" not in raw_df.columns:
             raise ValueError(f"Input dataset at {target_path} must contain 'url' and 'label' columns.")
 
-        # Identify missing values
         null_mask = raw_df["url"].isna() | raw_df["label"].isna()
         missing_count = int(null_mask.sum())
         clean_df = raw_df[~null_mask].copy()
 
-        # Normalize URL strings
         clean_df["url"] = clean_df["url"].astype(str)
         clean_df["normalized_url"] = clean_df["url"].apply(normalize_url_string)
 
-        # Remove empty after normalization
         empty_mask = clean_df["normalized_url"] == ""
         empty_count = int(empty_mask.sum())
         clean_df = clean_df[~empty_mask].copy()
 
-        # Label validation: strictly 0 or 1
         try:
             clean_df["label"] = clean_df["label"].astype(int)
         except (ValueError, TypeError) as exc:
@@ -243,7 +212,6 @@ class DatasetPipeline:
                 f"Found {invalid_label_count} records with invalid labels! All labels must be strictly 0 or 1."
             )
 
-        # Deduplication and conflict resolution
         label_conflicts = clean_df.groupby("normalized_url")["label"].nunique()
         conflicted_urls = label_conflicts[label_conflicts > 1].index.tolist()
         if conflicted_urls:
@@ -270,16 +238,13 @@ class DatasetPipeline:
         return deduped_df, audit_report
 
     def load_and_validate_raw_data(self, file_path: str | Path | None = None) -> pd.DataFrame:
-        """Compatibility alias returning clean DataFrame directly."""
         df, _ = self.load_and_validate(file_path)
         return df
 
     def deduplicate(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Compatibility alias for DataFrame deduplication."""
         return df.drop_duplicates(subset=["normalized_url"]).reset_index(drop=True)
 
     def extract_features_from_dataframe(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Compatibility alias for extract_features_df."""
         return self.extract_features_df(df)
 
     def split_dataset(
@@ -290,7 +255,6 @@ class DatasetPipeline:
         test_size: float = 0.15,
         random_state: int = 42,
     ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """Compatibility alias for split_data."""
         return self.split_data(
             df,
             train_ratio=train_size,
@@ -300,10 +264,6 @@ class DatasetPipeline:
         )
 
     def extract_features_df(self, df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Applies feature extraction across all URLs in DataFrame.
-        Returns full feature DataFrame with normalized URL and ground truth label.
-        """
         features_list: List[Dict[str, float]] = []
         for url in df["normalized_url"]:
             feat = self.feature_extractor.extract(url)
@@ -324,9 +284,6 @@ class DatasetPipeline:
         test_ratio: float = 0.15,
         random_seed: int = 42,
     ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        """
-        Performs stratified splitting with strict zero-leakage guarantee.
-        """
         if not np.isclose(train_ratio + val_ratio + test_ratio, 1.0):
             raise ValueError("Split ratios must sum to 1.0.")
 
@@ -348,7 +305,6 @@ class DatasetPipeline:
             shuffle=True
         )
 
-        # Cryptographically check for exact zero URL overlap
         train_urls = set(train_df["normalized_url"])
         val_urls = set(val_df["normalized_url"])
         test_urls = set(test_df["normalized_url"])
@@ -369,12 +325,6 @@ class DatasetPipeline:
         val_df: pd.DataFrame,
         test_df: pd.DataFrame
     ) -> Dict[str, Any]:
-        """
-        Analyzes and documents domain-level overlap across splits.
-        In URL classification, while exact URLs must NEVER cross splits,
-        domain-level overlap (e.g. google.com benign paths in train and test)
-        is common in natural datasets unless grouped by domain.
-        """
         def get_domains(df: pd.DataFrame) -> set:
             domains = set()
             for u in df["normalized_url"]:
@@ -409,14 +359,6 @@ class DatasetPipeline:
         output_dir: str | Path | None = None,
         reports_dir: str | Path | None = None
     ) -> Dict[str, Any]:
-        """
-        Executes end-to-end dataset preparation and artifact generation:
-        1. Clean, audit & deduplicate raw data
-        2. Extract full lexical features
-        3. Stratified split with zero sample leakage
-        4. Save train, val, test CSVs and feature dictionary JSON
-        5. Generate dataset quality report
-        """
         backend_dir = Path(__file__).resolve().parent.parent.parent
         out_path = Path(output_dir) if output_dir else (backend_dir / "data" / "processed")
         rep_path = Path(reports_dir) if reports_dir else (backend_dir / "reports")
@@ -428,7 +370,6 @@ class DatasetPipeline:
         train_df, val_df, test_df = self.split_data(featured_df)
         domain_analysis = self.analyze_domain_leakage(train_df, val_df, test_df)
 
-        # Save partitioned datasets
         train_path = out_path / "train.csv"
         val_path = out_path / "val.csv"
         test_path = out_path / "test.csv"
@@ -440,7 +381,6 @@ class DatasetPipeline:
         test_df.to_csv(test_path, index=False)
         featured_df.to_csv(full_path, index=False)
 
-        # Save feature dictionary
         with open(dict_path, "w", encoding="utf-8") as f:
             json.dump({
                 "features": FEATURE_METADATA,
@@ -448,7 +388,6 @@ class DatasetPipeline:
                 "total_features": len(FEATURE_NAMES)
             }, f, indent=2)
 
-        # Generate comprehensive dataset quality report
         quality_report = {
             "audit": audit_report,
             "splits": {

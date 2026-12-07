@@ -1,14 +1,9 @@
-"""
-Pydantic Schemas for Model Information, Metadata, and Feature Schemas.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
 class ModelInfoResponse(BaseModel):
-    """Actual model identity, hyperparameters, threshold, and evaluation metrics."""
     status: str
     model_name: str
     algorithm: str

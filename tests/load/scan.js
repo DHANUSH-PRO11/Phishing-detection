@@ -2,7 +2,6 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Trend, Counter, Rate } from 'k6/metrics';
 
-// Custom metrics for granular per-endpoint latency isolation
 const scanLatency = new Trend('scan_endpoint_duration');
 const statsLatency = new Trend('stats_endpoint_duration');
 const historyLatency = new Trend('history_endpoint_duration');
@@ -11,16 +10,13 @@ const status200Count = new Counter('http_200_count');
 const status422Count = new Counter('http_422_count');
 const status429Count = new Counter('http_429_count');
 
-// Load seeded test URLs
 const seededData = JSON.parse(open('./seeded_urls.json'));
 const allValidUrls = [...seededData.normal_urls, ...seededData.phishing_lures, ...seededData.large_valid_urls];
 const invalidUrls = seededData.invalid_urls;
 
-// Configurable target environment
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8000';
 const SCENARIO_MODE = __ENV.SCENARIO || 'ramping';
 
-// Selectable test configurations
 function getOptions(scenario) {
   switch (scenario) {
     case 'smoke':
@@ -37,7 +33,7 @@ function getOptions(scenario) {
       return {
         stages: [
           { duration: '5s', target: 5 },
-          { duration: '10s', target: 50 }, // sudden burst to 50 VUs
+          { duration: '10s', target: 50 },
           { duration: '5s', target: 5 },
           { duration: '5s', target: 0 },
         ],
@@ -51,7 +47,7 @@ function getOptions(scenario) {
       return {
         stages: [
           { duration: '10s', target: 25 },
-          { duration: '30s', target: 25 }, // sustained peak at 25 VUs
+          { duration: '30s', target: 25 },
           { duration: '10s', target: 0 },
         ],
         thresholds: {
@@ -64,11 +60,11 @@ function getOptions(scenario) {
     default:
       return {
         stages: [
-          { duration: '10s', target: 5 },  // 5 VUs normal load
-          { duration: '10s', target: 10 }, // 10 VUs medium load
-          { duration: '10s', target: 25 }, // 25 VUs elevated load
-          { duration: '10s', target: 50 }, // 50 VUs peak load
-          { duration: '10s', target: 0 },  // Ramp-down
+          { duration: '10s', target: 5 },
+          { duration: '10s', target: 10 },
+          { duration: '10s', target: 25 },
+          { duration: '10s', target: 50 },
+          { duration: '10s', target: 0 },
         ],
         thresholds: {
           http_req_failed: ['rate<0.02'],
@@ -84,8 +80,7 @@ export const options = getOptions(SCENARIO_MODE);
 export default function () {
   const headers = { 'Content-Type': 'application/json' };
 
-  // 1. URL Scan Request (70% traffic weight)
-  const isInvalid = Math.random() < 0.05; // 5% intentional negative tests
+  const isInvalid = Math.random() < 0.05;
   const targetUrl = isInvalid
     ? invalidUrls[Math.floor(Math.random() * invalidUrls.length)]
     : allValidUrls[Math.floor(Math.random() * allValidUrls.length)];
@@ -105,7 +100,7 @@ export default function () {
     });
   } else if (scanRes.status === 422) {
     status422Count.add(1);
-    errorRate.add(0); // Expected for invalid input test
+    errorRate.add(0);
     check(scanRes, { 'scan 422 for malformed': (r) => r.status === 422 });
   } else if (scanRes.status === 429) {
     status429Count.add(1);
@@ -114,7 +109,6 @@ export default function () {
     errorRate.add(1);
   }
 
-  // 2. Aggregate Statistics Request (15% traffic weight)
   if (Math.random() < 0.20) {
     const statsRes = http.get(`${BASE_URL}/api/stats`);
     statsLatency.add(statsRes.timings.duration);
@@ -124,7 +118,6 @@ export default function () {
     });
   }
 
-  // 3. Scan History Request (15% traffic weight)
   if (Math.random() < 0.15) {
     const historyRes = http.get(`${BASE_URL}/api/history?page=1&size=10&sort_by=created_at&sort_order=desc`);
     historyLatency.add(historyRes.timings.duration);
@@ -134,5 +127,5 @@ export default function () {
     });
   }
 
-  sleep(0.1 + Math.random() * 0.2); // 100ms - 300ms realistic user think time
+  sleep(0.1 + Math.random() * 0.2);
 }

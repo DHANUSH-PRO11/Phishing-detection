@@ -1,9 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
 
-/**
- * Reusable React Hook for fetching and polling backend health & model readiness.
- */
 export function useHealth(pollIntervalMs = 30000) {
   const [health, setHealth] = useState({ status: 'checking', model_ready: false });
   const [error, setError] = useState(null);

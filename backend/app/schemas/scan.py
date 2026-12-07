@@ -1,17 +1,9 @@
-"""
-Pydantic Schemas for URL Scanning and Risk Assessment.
-
-Defines strict request validation and rich structured response models
-providing explainable cybersecurity assessments.
-"""
-
 from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 
 class ScanRequest(BaseModel):
-    """URL scan submission payload."""
     url: str = Field(
         ...,
         min_length=3,
@@ -25,17 +17,14 @@ class ScanRequest(BaseModel):
         clean = v.strip()
         if not clean:
             raise ValueError("URL cannot be empty or whitespace.")
-        # Reject control characters and null bytes
         import re
         clean = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", clean)
         if not clean:
             raise ValueError("URL contains only control characters.")
 
-        # Reject unsupported schemes: only http and https are permitted
         lower = clean.lower()
         if ":" in lower:
             scheme_candidate = lower.split(":", 1)[0].strip()
-            # If it's a URI scheme (no slashes before colon)
             if "/" not in scheme_candidate:
                 if scheme_candidate not in ("http", "https"):
                     raise ValueError(
@@ -45,7 +34,6 @@ class ScanRequest(BaseModel):
 
 
 class URLComponents(BaseModel):
-    """Decomposed structural components of the URL."""
     scheme: str = Field(..., description="Protocol scheme (http, https).")
     netloc: str = Field(..., description="Hostname and optional port.")
     domain: str = Field(..., description="Registered domain name under public suffix.")
@@ -57,7 +45,6 @@ class URLComponents(BaseModel):
 
 
 class FeatureItem(BaseModel):
-    """Detailed metadata and diagnostic evaluation for an individual feature."""
     name: str
     value: float
     description: str
@@ -67,7 +54,6 @@ class FeatureItem(BaseModel):
 
 
 class ExplanationItem(BaseModel):
-    """Human-readable explainability indicator detailing an observed threat or security characteristic."""
     rule: str = Field(..., description="Machine-readable rule identifier.")
     title: str = Field(..., description="Human-friendly finding headline.")
     severity: str = Field(..., description="Severity level: INFO, LOW, MEDIUM, HIGH, CRITICAL.")
@@ -76,10 +62,6 @@ class ExplanationItem(BaseModel):
 
 
 class RiskBreakdown(BaseModel):
-    """
-    Transparent breakdown of the 0-100 risk score calculation,
-    distinguishing model probability from composite application risk.
-    """
     model_probability: float = Field(
         ...,
         ge=0.0,
@@ -117,7 +99,6 @@ class RiskBreakdown(BaseModel):
 
 
 class ScanResponse(BaseModel):
-    """Complete scan assessment response model."""
     scan_id: Optional[str] = Field(default=None, description="Unique UUID assigned to this persisted scan.")
     url: str
     normalized_url: str
